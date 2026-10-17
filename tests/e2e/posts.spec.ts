@@ -34,6 +34,20 @@ const startNewParagraph = async (page: Page) => {
     await page.keyboard.press('Enter')
 }
 
+const pasteWithShift = async (page: Page, data: Record<string, string>) => {
+    await page.keyboard.down('Shift')
+    await pasteIntoEditor(page, data)
+    await page.keyboard.up('Shift')
+}
+
+const VSCODE_MARKDOWN = '## From VS Code\n\n- **Bold** item'
+
+const VSCODE_CLIPBOARD = {
+    'text/plain': VSCODE_MARKDOWN,
+    'text/html': `<div><span>${VSCODE_MARKDOWN}</span></div>`,
+    'vscode-editor-data': JSON.stringify({ mode: 'markdown' }),
+}
+
 const ARTICLE_HTML = `<h2>What isn't true, or isn't settled</h2><p>With a difference-in-differences design on 1,820 listed US firms, they find that after ChatGPT the firms most exposed asked for less of four things.</p><table><thead><tr><th>Skill in the job posting</th><th>Change in demand</th></tr></thead><tbody><tr><td>Task division</td><td>-23%</td></tr><tr><td>Coordination</td><td>-21.3%</td></tr></tbody></table><h2>Who does what</h2><table><thead><tr><th>Role</th><th>Owns</th><th>Does not do</th></tr></thead><tbody><tr><td>Product owner and tech lead</td><td>The specification, as the single source of truth</td><td>Hand requirements over by word of mouth, to be reinterpreted downstream</td></tr><tr><td>CTO</td><td>Principles, the project constitution, the capability model</td><td>Launch agents into production over everyone's heads</td></tr></tbody></table>`
 
 const ARTICLE_TEXT =
@@ -584,6 +598,33 @@ test('turns pasted Markdown into tables, headings and lists', async ({ page }) =
     await expect(editor(page).locator('td')).toHaveText(['CTO', 'Principles'])
     await expect(editor(page).locator('li').last()).toHaveText('One merge gate')
     await expect(editor(page)).not.toContainText('| Role |')
+})
+
+test('pastes code copied from VS Code as a code block', async ({ page }) => {
+    await page.goto('/stories/102')
+    await startNewParagraph(page)
+    await pasteIntoEditor(page, VSCODE_CLIPBOARD)
+    await expect(editor(page).locator('pre code')).toHaveText(VSCODE_MARKDOWN)
+})
+
+test('renders Markdown copied from VS Code when pasted with Shift', async ({ page }) => {
+    await page.goto('/stories/102')
+    await startNewParagraph(page)
+    await pasteWithShift(page, VSCODE_CLIPBOARD)
+    await expect(editor(page).getByRole('heading', { name: 'From VS Code' })).toBeVisible()
+    await expect(editor(page).locator('li strong')).toHaveText('Bold')
+    await expect(editor(page).locator('pre')).toHaveCount(0)
+})
+
+test('renders HTML source pasted with Shift', async ({ page }) => {
+    await page.goto('/stories/102')
+    await startNewParagraph(page)
+    await pasteWithShift(page, {
+        'text/plain': '<h3>Release notes</h3>\n<p>Now with <em>emphasis</em></p>',
+    })
+    await expect(editor(page).getByRole('heading', { name: 'Release notes' })).toBeVisible()
+    await expect(editor(page).locator('em')).toHaveText('emphasis')
+    await expect(editor(page)).not.toContainText('<h3>')
 })
 
 test('builds and edits tables from the toolbar', async ({ page, mock }) => {

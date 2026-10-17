@@ -17,6 +17,7 @@ import {
     isBlankHtml,
     isMarkdown,
     markdownToHtml,
+    pastedTextToHtml,
     plainText,
     toEditorHtml,
     toMarkdown,
@@ -99,6 +100,21 @@ describe('content', () => {
         expect(toEditorHtml('')).toBe('')
         expect(toEditorHtml('# Title\n\nSome **bold** text')).toBe(
             '<h1>Title</h1>\n<p>Some <strong>bold</strong> text</p>\n'
+        )
+        expect(toEditorHtml('<p align="center">Logo</p>\n\n# Title')).toBe(
+            '<p align="center">Logo</p><h1>Title</h1>\n'
+        )
+        expect(toEditorHtml('<https://example.com>')).toBe(
+            '<p><a href="https://example.com">https://example.com</a></p>\n'
+        )
+    })
+
+    it('renders pasted text as HTML, Markdown or lines', () => {
+        const html = '<h3>Notes</h3>\n<p>Kept <em>as is</em></p>'
+        expect(pastedTextToHtml(html)).toBe(html)
+        expect(pastedTextToHtml('Calle Mayor 1\nMadrid')).toBe('<p>Calle Mayor 1<br>Madrid</p>\n')
+        expect(pastedTextToHtml('Hello <mark>you</mark> and **bold**')).toBe(
+            '<p>Hello <mark>you</mark> and <strong>bold</strong></p>\n'
         )
     })
 

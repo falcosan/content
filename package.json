@@ -20,8 +20,8 @@
     },
     "dependencies": {
         "@hono/zod-validator": "^0.9.1",
-        "@lucide/vue": "^1.57.0",
-        "@tanstack/vue-query": "^5.104.2",
+        "@lucide/vue": "^1.59.0",
+        "@tanstack/vue-query": "^5.104.4",
         "@tiptap/core": "^3.32.0",
         "@tiptap/extension-code-block": "^3.32.0",
         "@tiptap/extension-details": "^3.32.0",
@@ -55,16 +55,16 @@
         "@vitejs/plugin-vue": "^6.0.10",
         "@vue/test-utils": "^2.5.1",
         "@vue/tsconfig": "^0.9.1",
-        "eslint": "^10.12.0",
+        "eslint": "^10.13.0",
         "eslint-config-prettier": "^10.1.8",
         "eslint-plugin-vue": "^10.11.1",
-        "jsdom": "^30.1.2",
+        "jsdom": "^30.1.3",
         "prettier": "^3.9.10",
         "tailwindcss": "^4.3.3",
         "typescript": "~6.0.3",
         "typescript-eslint": "^8.71.2",
         "vite": "^8.3.4",
-        "vitest": "^5.0.4",
+        "vitest": "^5.0.5",
         "vue-tsc": "^3.3.13"
     }
 }

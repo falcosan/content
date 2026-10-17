@@ -187,7 +187,7 @@ describe('editor HTML compatibility', () => {
         )
     })
 
-    it('pastes plain text, plain pastes and code as they are', () => {
+    it('pastes plain text and code as they are, and renders plain pastes', () => {
         const editor = createEditor('<p></p>')
         paste(editor, { 'text/plain': 'First line\nSecond line' })
         expect(editor.getHTML()).toBe('<p>First line</p><p>Second line</p>')
@@ -195,7 +195,7 @@ describe('editor HTML compatibility', () => {
         editor.commands.setContent('<p></p>')
         editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { shiftKey: true }))
         paste(editor, { 'text/plain': '- one\n- two' })
-        expect(editor.getHTML()).toBe('<p>- one</p><p>- two</p>')
+        expect(editor.getHTML()).toBe('<ul><li><p>one</p></li><li><p>two</p></li></ul>')
 
         editor.commands.setContent('<pre><code></code></pre>')
         editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { shiftKey: false }))

@@ -18,14 +18,28 @@ const MARKDOWN_SYNTAX = {
     link: /\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)/,
 }
 
+const isHtml = (value: string) => {
+    const { body } = new DOMParser().parseFromString(value, 'text/html')
+    return (
+        body.childElementCount > 0 &&
+        [...body.childNodes].every(
+            (node) => node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()
+        ) &&
+        ![...body.querySelectorAll('*')].some((element) => element instanceof HTMLUnknownElement)
+    )
+}
+
 export const isMarkdown = (text: string) =>
     Object.values(MARKDOWN_SYNTAX).some((syntax) => syntax.test(text))
 
-export const markdownToHtml = (markdown: string) =>
-    marked.parse(markdown, { async: false }).replaceAll('\n</code></pre>', '</code></pre>')
+export const markdownToHtml = (markdown: string, { breaks = false } = {}) =>
+    marked.parse(markdown, { async: false, breaks }).replaceAll('\n</code></pre>', '</code></pre>')
 
 export const toEditorHtml = (value: string) =>
-    /^\s*</.test(value) || !value.trim() ? value : markdownToHtml(value)
+    !value.trim() || isHtml(value) ? value : markdownToHtml(value)
+
+export const pastedTextToHtml = (text: string) =>
+    isHtml(text) ? text : markdownToHtml(text, { breaks: true })
 
 export const fromEditorHtml = (html: string) => (html === EMPTY_DOCUMENT ? '' : html)
 
