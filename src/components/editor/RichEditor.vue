@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { EditorEvents } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
-import { computed, reactive, watch } from 'vue'
+import { useEventListener } from '@vueuse/core'
+import { computed, reactive, ref, watch } from 'vue'
 import type { InsertKind } from '#types/editor'
 import { useSession } from '@/composables/useSession'
 import { useUploads } from '@/composables/useUploads'
@@ -57,6 +58,7 @@ const editor = useEditor({
     },
 })
 
+const followLinks = ref(false)
 const dialogs = reactive<Record<InsertKind, boolean>>({ link: false, image: false, embed: false })
 let emitted = model.value
 
@@ -68,6 +70,13 @@ const attributes = computed(() => ({
     ...(describedBy && { 'aria-describedby': describedBy }),
     ...(invalid && { 'aria-invalid': 'true' }),
 }))
+
+useEventListener(
+    document,
+    ['keydown', 'keyup', 'mousemove'],
+    (event) => (followLinks.value = event.metaKey || event.ctrlKey),
+    { passive: true }
+)
 
 const characters = computed(() => plainText(model.value).length)
 const words = computed(() => editor.value?.storage.characterCount.words() ?? 0)
@@ -117,7 +126,7 @@ const insertImages = async (files: File[], position?: number) => {
             <div class="sticky top-(--sticky-top,0px) z-10">
                 <EditorToolbar :editor @insert="dialogs[$event] = true" />
             </div>
-            <EditorContent :editor />
+            <EditorContent :editor :class="{ '[&_a]:cursor-pointer': followLinks }" />
             <div
                 class="flex justify-end gap-3 border-t border-border/40 px-3 py-1.5 text-xs text-text-light"
             >

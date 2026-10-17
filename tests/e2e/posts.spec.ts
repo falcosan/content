@@ -680,6 +680,23 @@ test('inserts links, embeds and library images into rich text', async ({ page, m
     )
 })
 
+test('points at links only while the open-link modifier is held', async ({ page }) => {
+    await page.goto('/stories/101')
+    await placeCaretAtEnd(page)
+    await page.getByRole('button', { name: 'Link' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Insert link' })
+    await dialog.getByLabel('URL').fill('example.com/docs')
+    await dialog.getByRole('button', { name: 'Insert' }).click()
+
+    const link = editor(page).getByRole('link')
+    await link.hover()
+    await expect(link).not.toHaveCSS('cursor', 'pointer')
+    await page.keyboard.down('ControlOrMeta')
+    await expect(link).toHaveCSS('cursor', 'pointer')
+    await page.keyboard.up('ControlOrMeta')
+    await expect(link).not.toHaveCSS('cursor', 'pointer')
+})
+
 test('keeps the code language picker clear of the code', async ({ page, mock }) => {
     await page.goto('/stories/101')
     await placeCaretAtEnd(page)
