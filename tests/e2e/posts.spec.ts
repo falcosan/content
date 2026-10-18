@@ -204,6 +204,21 @@ test('renders every single-line field with the same box on small screens', async
         expect((await field.boundingBox())!.width).toBe(width)
 })
 
+test('centers the post actions in their bar', async ({ page }) => {
+    await page.goto('/stories/101')
+    const back = page.getByRole('button', { name: 'Back to posts' })
+    const button = (await back.boundingBox())!
+    const header = (await page.getByRole('banner').boundingBox())!
+    const barLine = await back
+        .locator('..')
+        .evaluate(
+            (bar) =>
+                bar.getBoundingClientRect().bottom -
+                parseFloat(getComputedStyle(bar).borderBottomWidth)
+        )
+    expect(button.y - header.y - header.height).toBe(barLine - button.y - button.height)
+})
+
 test('shows the posts as cards on small screens', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     const card = page.getByRole('link', { name: /First post/ })
@@ -979,6 +994,21 @@ test('puts the long text after the other fields on small screens', async ({ page
         tops.push((await box(field)).y)
     }
     expect(tops).toEqual([...tops].sort((a, b) => a - b))
+})
+
+test('keeps the post bar on one row on a 320px screen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto('/stories/103')
+    await page.getByLabel('Title *').fill('Changed post edited')
+    const back = page.getByRole('button', { name: 'Back to posts' })
+    const centers = await back.locator('..').evaluate((bar) =>
+        [...bar.children].map((child) => {
+            const { top, height } = child.getBoundingClientRect()
+            return top + height / 2
+        })
+    )
+    expect(new Set(centers).size).toBe(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
 test('offers the post actions in a menu on small screens', async ({ page }) => {

@@ -41,30 +41,35 @@
 }
 
 @utility control {
-    @apply block w-full min-w-0 appearance-none rounded-md border border-border bg-bg px-3 py-2 text-sm text-text transition-colors outline-none placeholder:text-text-light hover:border-text-light focus:border-accent disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-2 aria-invalid:border-text;
+    @apply block w-full appearance-none rounded-md border border-border bg-bg px-3 py-2 text-sm text-text transition-colors outline-none placeholder:text-text-light hover:border-text-light focus:border-accent disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-2 aria-invalid:border-text;
 
-    &:not(textarea) {
+    &:where(:not(textarea)) {
         @apply h-9 py-1.5;
     }
 
-    &:is(select) {
+    &:where(select) {
         --chevron:
             transparent calc(50% - 1px), var(--color-text-light) 0 calc(50% + 1px), transparent 0;
-        @apply bg-size-[0.375rem_0.375rem] bg-no-repeat pr-9;
+        @apply bg-no-repeat pr-9;
         background-image:
             linear-gradient(45deg, var(--chevron)), linear-gradient(-45deg, var(--chevron));
         background-position:
-            right 1.125rem center,
-            right 0.75rem center;
-    }
-
-    &::-webkit-date-and-time-value {
-        @apply m-0 text-start;
+            right --spacing(4.5) center,
+            right --spacing(3) center;
+        background-size: --spacing(1.5) --spacing(1.5);
     }
 
     &::-webkit-datetime-edit,
     &::-webkit-datetime-edit-fields-wrapper {
         @apply p-0;
+    }
+}
+
+@utility control-sm {
+    @apply h-8 px-2.5 text-xs;
+
+    &:where(select) {
+        @apply pr-8;
     }
 }
 

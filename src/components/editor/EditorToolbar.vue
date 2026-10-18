@@ -248,7 +248,7 @@ const copyMarkdown = () =>
                     v-model="block"
                     :aria-label="BLOCK_LABEL"
                     :tabindex="tabIndex(BLOCK_LABEL)"
-                    class="h-8 rounded border border-border bg-bg px-2 text-xs font-medium"
+                    class="control control-sm w-auto"
                     @focus="tabStop = BLOCK_LABEL"
                 >
                     <option v-for="option in BLOCKS" :key="option.value" :value="option.value">

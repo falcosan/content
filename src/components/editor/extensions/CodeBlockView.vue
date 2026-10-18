@@ -17,7 +17,7 @@ const language = computed({
             v-model="language"
             contenteditable="false"
             aria-label="Code language"
-            class="self-end rounded border border-border bg-bg px-2 py-1 font-sans text-xs text-text"
+            class="control control-sm w-auto self-end font-sans"
         >
             <option v-for="option in LANGUAGES" :key="option.value" :value="option.value">
                 {{ option.label }}

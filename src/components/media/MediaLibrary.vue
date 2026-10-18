@@ -187,7 +187,7 @@ const deleteSelected = async () => {
                 <div v-else class="ml-auto flex flex-wrap items-center gap-2">
                     <select
                         v-model="moveTarget"
-                        class="h-8 rounded-md border border-border bg-bg px-2 text-xs"
+                        class="control control-sm w-auto"
                         aria-label="Move to folder"
                     >
                         <option :value="null" disabled>Move to…</option>

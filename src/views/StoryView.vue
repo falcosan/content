@@ -33,14 +33,15 @@ const BODY_FIELDS = new Set<Field['type']>(['markdown'])
 const AUTOSAVE_DELAY_MS = 4000
 
 const BAR =
-    'bleed-border-b sticky top-header z-20 -mx-4 -mt-6 flex flex-wrap items-center gap-2 bg-bg/95 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:gap-3 sm:px-6 lg:-mx-8 lg:px-8'
-const BADGE_SLOT = 'flex items-center gap-2 max-sm:order-last max-sm:basis-full sm:gap-3'
-const COLUMNS = 'grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]'
+    'bleed-border-b sticky top-header z-20 -mx-4 -mt-6 flex items-center gap-2 bg-bg/90 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:gap-3 sm:px-6 lg:-mx-8 lg:px-8'
+const BADGE_SLOT = 'flex min-w-0 items-center gap-2 sm:gap-3'
+const COLUMNS =
+    'grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]'
 const MAIN = 'flex min-w-0 flex-col gap-6'
 const SIDE = 'flex flex-col gap-6 lg:row-span-2'
-const HEAD_SKELETON = [['h-9.5'], ['h-24']]
+const HEAD_SKELETON = [['h-9'], ['h-24']]
 const BODY_SKELETON = [['h-115']]
-const SIDE_SKELETON = [['aspect-video', 'h-9.5'], ['h-7', 'h-8'], ['h-9.5'], ['h-9.5']]
+const SIDE_SKELETON = [['aspect-video', 'h-9'], ['h-7', 'h-9'], ['h-9'], ['h-9']]
 
 const queryClient = useQueryClient()
 const router = useRouter()
@@ -313,7 +314,7 @@ const confirmDiscard = async () => {
             />
             <div :class="BADGE_SLOT">
                 <StatusBadge :status="story.data.value.status" />
-                <span class="text-xs text-text-light" aria-live="polite">
+                <span class="truncate text-xs text-text-light max-sm:sr-only" aria-live="polite">
                     {{ save.isPending.value ? 'Saving…' : dirty ? 'Unsaved changes' : '' }}
                 </span>
             </div>

@@ -105,6 +105,17 @@ test('deletes an asset from its details after confirmation', async ({ page, mock
     expect(live((await mock.state()).assets)).toEqual([302])
 })
 
+test('styles the folder picker like the bulk action buttons', async ({ page }) => {
+    await page.getByRole('checkbox', { name: 'Select cover.png' }).check({ force: true })
+    const box = (element: Element) => {
+        const { height, borderRadius, fontSize, appearance } = getComputedStyle(element)
+        return { height, borderRadius, fontSize, custom: appearance !== 'auto' }
+    }
+    const picker = await page.getByLabel('Move to folder').evaluate(box)
+    const button = await page.getByRole('button', { name: 'Move', exact: true }).evaluate(box)
+    expect(picker).toEqual({ ...button, custom: true })
+})
+
 test('moves and deletes assets in bulk', async ({ page, mock }) => {
     await page.getByRole('checkbox', { name: 'Select cover.png' }).check({ force: true })
     await page.getByRole('checkbox', { name: 'Select diagram.png' }).check({ force: true })
