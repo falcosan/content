@@ -180,6 +180,30 @@ test('never scrolls sideways on a 320px screen', async ({ page }) => {
     }
 })
 
+test('renders every single-line field with the same box on small screens', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/stories/101')
+    const fields = [
+        page.getByLabel('Title *'),
+        page.getByPlaceholder('Or paste an image URL'),
+        page.getByLabel('New option'),
+        page.getByLabel('Author'),
+        page.getByLabel('Date *'),
+    ]
+    const boxes = await Promise.all(
+        fields.map((field) =>
+            field.evaluate((element) => {
+                const { height, paddingLeft, fontSize, borderRadius } = getComputedStyle(element)
+                return { height, paddingLeft, fontSize, borderRadius }
+            })
+        )
+    )
+    for (const box of boxes) expect(box).toEqual(boxes[0])
+    const width = (await fields[0]!.boundingBox())!.width
+    for (const field of [fields[1]!, fields[3]!, fields[4]!])
+        expect((await field.boundingBox())!.width).toBe(width)
+})
+
 test('shows the posts as cards on small screens', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     const card = page.getByRole('link', { name: /First post/ })

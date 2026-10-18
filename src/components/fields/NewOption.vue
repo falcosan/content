@@ -28,14 +28,13 @@ const add = () => {
     <div class="flex gap-2">
         <input
             v-model="name"
-            class="control h-8 py-1 text-xs"
+            class="control"
             placeholder="New option"
             aria-label="New option"
             :maxlength="MAX_LENGTH.optionName"
             @keydown.enter.prevent="add"
         />
         <UiButton
-            size="sm"
             :icon="Plus"
             :disabled="!name.trim()"
             :loading="addOption.isPending.value"
