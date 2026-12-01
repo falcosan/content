@@ -33,7 +33,7 @@ const BODY_FIELDS = new Set<Field['type']>(['markdown'])
 const AUTOSAVE_DELAY_MS = 4000
 
 const BAR =
-    'bleed-border-b sticky top-header z-20 -mx-4 -mt-6 flex items-center gap-2 bg-bg/90 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:gap-3 sm:px-6 lg:-mx-8 lg:px-8'
+    'bleed-border-b sticky top-header z-20 -mx-(--gutter) -mt-6 flex items-center gap-2 bg-bg/90 px-(--gutter) py-2.5 backdrop-blur sm:gap-3'
 const BADGE_SLOT = 'flex min-w-0 items-center gap-2 sm:gap-3'
 const COLUMNS =
     'grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]'

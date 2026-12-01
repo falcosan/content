@@ -6,6 +6,12 @@ import { expect, fileTransfer, hold, png, signIn, test } from './fixtures'
 
 const editor = (page: Page) => page.getByRole('textbox').and(page.locator('[contenteditable]'))
 
+const scrollsSideways = (page: Page) =>
+    page.evaluate(() => {
+        const { scrollWidth, clientWidth } = document.documentElement
+        return scrollWidth > clientWidth
+    })
+
 const placeCaretAtEnd = async (page: Page) => {
     const paragraph = editor(page).locator('p').last()
     const { width, height } = (await paragraph.boundingBox())!
@@ -176,7 +182,7 @@ test('never scrolls sideways on a 320px screen', async ({ page }) => {
     for (const { path, ready } of pages) {
         await page.goto(path)
         await expect(ready).toBeVisible()
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+        expect(await scrollsSideways(page)).toBe(false)
     }
 })
 
@@ -1008,7 +1014,36 @@ test('keeps the post bar on one row on a 320px screen', async ({ page }) => {
         })
     )
     expect(new Set(centers).size).toBe(1)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    expect(await scrollsSideways(page)).toBe(false)
+})
+
+test.describe('on a touch phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+    test('sizes fields and buttons for touch without zooming into fields', async ({ page }) => {
+        await page.goto('/stories/101')
+        const title = page.getByLabel('Title *')
+        await expect(title).toHaveCSS('font-size', '16px')
+        await expect(title).toHaveCSS('height', '44px')
+        await expect(page.getByRole('button', { name: 'Back to posts' })).toHaveCSS(
+            'height',
+            '44px'
+        )
+    })
+
+    test('keeps the post bar below the header under a notch', async ({ page }) => {
+        const cdp = await page.context().newCDPSession(page)
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47 } })
+        await page.goto('/stories/101')
+        await editor(page).scrollIntoViewIfNeeded()
+        const header = (await page.getByRole('banner').boundingBox())!
+        const bar = (await page
+            .getByRole('button', { name: 'Back to posts' })
+            .locator('..')
+            .boundingBox())!
+        expect(bar.y).toBe(header.y + header.height)
+        expect(bar.y).toBe(56 + 47)
+    })
 })
 
 test('offers the post actions in a menu on small screens', async ({ page }) => {

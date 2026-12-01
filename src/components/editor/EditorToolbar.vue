@@ -187,7 +187,7 @@ const INSERTS: { label: string; icon: Component; kind: InsertKind; node: string 
 const ACTIVE_CLASS =
     'data-active:bg-accent data-active:text-accent-text data-active:hover:not-disabled:bg-accent-hover'
 
-const BUTTON_CLASS = `inline-flex size-8 items-center justify-center rounded-md transition-colors hover:not-disabled:bg-text/10 disabled:opacity-30 aria-pressed:bg-accent aria-pressed:text-accent-text aria-pressed:hover:not-disabled:bg-accent-hover ${ACTIVE_CLASS}`
+const BUTTON_CLASS = `inline-flex size-8 pointer-coarse:size-11 items-center justify-center rounded-md transition-colors hover:not-disabled:bg-text/10 disabled:opacity-30 aria-pressed:bg-accent aria-pressed:text-accent-text aria-pressed:hover:not-disabled:bg-accent-hover ${ACTIVE_CLASS}`
 
 const toolbar = useTemplateRef('toolbar')
 const tabStop = ref(BLOCK_LABEL)

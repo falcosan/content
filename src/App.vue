@@ -13,14 +13,16 @@ const topModal = useTopModal()
 
 <template>
     <AppHeader v-if="!route.meta.public" />
-    <main class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+    <main
+        class="gutter mx-auto w-full max-w-7xl pt-6 pb-[calc(--spacing(6)+env(safe-area-inset-bottom))]"
+    >
         <RouterView v-slot="{ Component, route: current }">
             <component :is="Component" :key="current.path" />
         </RouterView>
     </main>
     <Teleport :to="topModal" :disabled="!topModal">
         <div
-            class="pointer-events-none fixed right-4 bottom-4 z-50 flex w-[min(24rem,calc(100%-2rem))] flex-col gap-2"
+            class="pointer-events-none fixed right-[max(--spacing(4),env(safe-area-inset-right))] bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] z-50 flex w-[min(24rem,calc(100%-2rem))] flex-col gap-2"
         >
             <UploadPanel />
             <ToastRegion />

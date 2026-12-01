@@ -15,12 +15,26 @@
     --color-marked: #ffc700;
     --color-disabled: light-dark(#e0e0e0, #424242);
     --color-black: #000;
-    --spacing-header: 3.5rem;
+    --spacing-header: calc(3.5rem + env(safe-area-inset-top));
 }
 
 @layer base {
     :root {
         color-scheme: light dark;
+        --gutter: --spacing(4);
+
+        @variant sm {
+            --gutter: --spacing(6);
+        }
+
+        @variant lg {
+            --gutter: --spacing(8);
+        }
+    }
+
+    html {
+        @apply touch-manipulation;
+        scrollbar-gutter: stable;
     }
 
     body {
@@ -40,17 +54,29 @@
     }
 }
 
+@utility gutter {
+    padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+}
+
+@utility w-dialog {
+    width: calc(100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right));
+}
+
+@utility max-h-dialog {
+    max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+
 @utility control {
-    @apply block w-full appearance-none rounded-md border border-border bg-bg px-3 py-2 text-sm text-text transition-colors outline-none placeholder:text-text-light hover:border-text-light focus:border-accent disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-2 aria-invalid:border-text;
+    @apply block w-full appearance-none rounded-md border border-border bg-bg px-3 py-2 text-sm text-text transition-colors outline-none placeholder:text-text-light hover:border-text-light focus:border-accent disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-2 aria-invalid:border-text pointer-coarse:text-base;
 
     &:where(:not(textarea)) {
-        @apply h-9 py-1.5;
+        @apply h-9 py-1.5 pointer-coarse:h-11;
     }
 
     &:where(select) {
         --chevron:
             transparent calc(50% - 1px), var(--color-text-light) 0 calc(50% + 1px), transparent 0;
-        @apply bg-no-repeat pr-9;
+        @apply bg-no-repeat pr-8 text-ellipsis;
         background-image:
             linear-gradient(45deg, var(--chevron)), linear-gradient(-45deg, var(--chevron));
         background-position:
@@ -66,7 +92,7 @@
 }
 
 @utility control-sm {
-    @apply h-8 px-2.5 text-xs;
+    @apply h-8 px-2.5 text-xs pointer-coarse:h-11 pointer-coarse:text-base;
 
     &:where(select) {
         @apply pr-8;
@@ -263,5 +289,17 @@
                 bottom,
                 top;
         }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-pulse {
+        animation: none;
+    }
+
+    *,
+    ::before,
+    ::after {
+        transition-duration: 0s !important;
     }
 }

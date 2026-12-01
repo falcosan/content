@@ -62,7 +62,7 @@ const onClick = (event: MouseEvent) => {
         ref="dialog"
         :aria-labelledby="titleId"
         :class="[
-            'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-hidden rounded-lg border border-border bg-bg p-0 text-text opacity-0 transition-opacity duration-150 open:opacity-100 starting:open:opacity-0',
+            'm-auto max-h-dialog w-dialog overflow-hidden rounded-lg border border-border bg-bg p-0 text-text opacity-0 transition-opacity duration-150 open:opacity-100 starting:open:opacity-0',
             SIZES[size],
         ]"
         @close="onClose"
@@ -70,7 +70,7 @@ const onClick = (event: MouseEvent) => {
         @pointerup="onPointerup"
         @click="onClick"
     >
-        <div v-if="open" class="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <div v-if="open" class="flex max-h-dialog flex-col">
             <header
                 class="flex items-center justify-between gap-4 border-b border-border/40 px-5 py-3"
             >

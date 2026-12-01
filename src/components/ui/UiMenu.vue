@@ -18,7 +18,7 @@ const {
 defineOptions({ inheritAttrs: false })
 
 const ITEM_CLASS =
-    'flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm whitespace-nowrap transition-colors hover:not-disabled:bg-text/10 focus-visible:bg-text/10 disabled:opacity-40'
+    'flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm whitespace-nowrap transition-colors hover:not-disabled:bg-text/10 focus-visible:bg-text/10 disabled:opacity-40 pointer-coarse:py-3'
 
 const id = useId()
 

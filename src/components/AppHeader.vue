@@ -12,10 +12,10 @@ const router = useRouter()
 </script>
 
 <template>
-    <header class="sticky top-0 z-30 border-b border-border/40 bg-bg/90 backdrop-blur">
-        <div
-            class="mx-auto flex h-header max-w-7xl items-center gap-2 px-4 sm:gap-6 sm:px-6 lg:px-8"
-        >
+    <header
+        class="sticky top-0 z-30 h-header border-b border-border/40 bg-bg/90 pt-[env(safe-area-inset-top)] backdrop-blur"
+    >
+        <div class="gutter mx-auto flex h-full max-w-7xl items-center gap-2 sm:gap-6">
             <nav aria-label="Main" class="flex items-center gap-1">
                 <RouterLink
                     v-for="link in LINKS"
@@ -29,7 +29,7 @@ const router = useRouter()
                         :aria-current="
                             link.match.includes(String($route.name)) ? 'page' : undefined
                         "
-                        class="rounded-md px-2.5 py-1.5 text-sm font-medium text-text-light transition-colors hover:text-text aria-[current=page]:bg-accent aria-[current=page]:text-accent-text sm:px-3"
+                        class="rounded-md px-2.5 py-1.5 text-sm font-medium text-text-light transition-colors hover:text-text aria-[current=page]:bg-accent aria-[current=page]:text-accent-text sm:px-3 pointer-coarse:py-3"
                         @click="navigate"
                     >
                         {{ link.label }}

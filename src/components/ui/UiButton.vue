@@ -31,8 +31,14 @@ const VARIANTS = {
 }
 
 const SIZES = {
-    sm: { text: 'h-8 gap-1.5 px-2.5 text-xs', square: 'size-8' },
-    md: { text: 'h-9 gap-2 px-3.5 text-sm', square: 'size-9' },
+    sm: {
+        text: 'h-8 gap-1.5 px-2.5 text-xs pointer-coarse:h-11',
+        square: 'size-8 pointer-coarse:size-11',
+    },
+    md: {
+        text: 'h-9 gap-2 px-3.5 text-sm pointer-coarse:h-11',
+        square: 'size-9 pointer-coarse:size-11',
+    },
 }
 
 const attributes = computed(() =>
