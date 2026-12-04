@@ -68,7 +68,7 @@ export default defineConfig(({ mode }) => {
                 ? []
                 : [
                       devServer({
-                          entry: 'server/netlify.ts',
+                          entry: 'server/dev.ts',
                           export: 'app',
                           exclude: [/^(?!\/api(?:\/|$))/],
                           injectClientScript: false,

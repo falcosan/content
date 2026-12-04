@@ -158,6 +158,17 @@ describe('session routes', () => {
         expect(response.status).toBe(403)
     })
 
+    it('sends security headers with successes and errors', async () => {
+        const { app } = createTestApp()
+        const { url, init } = post({ user: testEnv.STORY_AUTH_EMAIL, password: PASSWORD })
+        const responses = [await app.request(url, init), await app.request('/api/stories')]
+        expect(responses.map(({ status }) => status)).toEqual([200, 401])
+        for (const { headers } of responses) {
+            expect(headers.get('x-content-type-options')).toBe('nosniff')
+            expect(headers.get('cross-origin-resource-policy')).toBe('same-origin')
+        }
+    })
+
     it('derives a stable signing key that rotates with the credentials', async () => {
         const key = await deriveKey(testEnv, 'session')
         expect(key).toMatch(/^[a-f0-9]{64}$/)

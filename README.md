@@ -11,11 +11,11 @@ Editor for the Aprograma blog on Storyblok.
 ## Architecture
 
 - `src`: Vue 3, TypeScript, Vite, Tailwind CSS 4, Tiptap 3 and TanStack Query.
-- `server`: Hono API that talks to the Storyblok Management API, and to the Content Delivery API for the full content of each post in a list, because the Management API only returns summaries with texts cut to about 50 characters. It runs as Netlify Functions from `netlify/functions` and through `@hono/vite-dev-server` locally, so the management token and the space preview token never reach the browser. The types for stories, assets, folders, components and the space are checked against the official Management API client. Sessions are JWTs in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, signed with a key derived (HKDF) from the Storyblok token and the password hash, so changing either signs everyone out. Sign in is rate limited.
+- `server`: Hono API that talks to the Storyblok Management API, and to the Content Delivery API for the full content of each post in a list, because the Management API only returns summaries with texts cut to about 50 characters. It runs as Netlify Edge Functions from `netlify/edge-functions`, near each user, and through `@hono/vite-dev-server` locally (its relative imports keep the `.ts` extension, which the Deno bundler of Netlify requires), so the management token and the space preview token never reach the browser. The types for stories, assets, folders, components and the space are checked against the official Management API client. Sessions are JWTs in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, signed with a key derived (HKDF) from the Storyblok token and the password hash, so changing either signs everyone out. Sign in is rate limited.
 - `shared`: constants used by both sides.
 - `types`: every TypeScript type, imported through the `#types/*` subpath. Component props stay inline.
 - `tests`: `server` and `web` unit tests with Vitest, `e2e` browser tests with Playwright.
-- Security headers are defined once in `vite.config.ts`, served in development and emitted as `dist/_headers` for Netlify.
+- Security headers are defined once in `vite.config.ts`, served in development and emitted as `dist/_headers` for Netlify. Netlify does not apply `_headers` to edge functions, so the API sets its own with Hono's `secureHeaders`.
 
 ## Environment
 

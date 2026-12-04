@@ -1,5 +1,5 @@
-import type { createApp } from '../server/app'
-import type { StoryContent } from './storyblok'
+import type { createApp } from '../server/app.ts'
+import type { StoryContent } from './storyblok.ts'
 
 export type StoryStatus = 'draft' | 'published' | 'changed'
 

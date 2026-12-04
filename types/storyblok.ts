@@ -1,4 +1,4 @@
-import type { createStoryblok } from '../server/storyblok'
+import type { createStoryblok } from '../server/storyblok.ts'
 
 export type StoryContent = { component: string; _uid?: string } & Record<string, unknown>
 

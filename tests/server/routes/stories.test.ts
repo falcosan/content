@@ -54,7 +54,8 @@ describe('story routes', () => {
         })
         const response = await request('/api/stories?page=2&search=%20hello%20&status=published')
         expect(response.status).toBe(200)
-        expect(calls[0]?.query).toEqual({
+        expect(calls.map(({ path }) => path)).toEqual(['', 'stories', '/v2/cdn/stories'])
+        expect(calls[1]?.query).toEqual({
             starts_with: 'blog/',
             story_only: '1',
             sort_by: 'content.date:desc',
@@ -103,9 +104,10 @@ describe('story routes', () => {
 
     it('filters drafts and ignores blank searches', async () => {
         const { request, calls } = await createSignedInApp(() => json({ stories: [] }))
-        await request('/api/stories?status=draft&search=%20%20')
-        expect(calls[0]?.query).toMatchObject({ is_published: 'false', page: '1' })
-        expect(calls[0]?.query).not.toHaveProperty('text_search')
+        const response = await request('/api/stories?status=draft&search=%20%20')
+        expect(response.status).toBe(200)
+        expect(calls[1]?.query).toMatchObject({ is_published: 'false', page: '1' })
+        expect(calls[1]?.query).not.toHaveProperty('text_search')
     })
 
     it('rejects unknown filters', async () => {

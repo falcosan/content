@@ -1,9 +1,9 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import type { Storyblok } from '#types/storyblok'
-import { BULK_LIMIT, MAX_LENGTH } from '../../shared/validation'
-import { toAsset } from '../dto'
-import { idParam, pageQuery, searchQuery, validate } from '../validate'
+import { BULK_LIMIT, MAX_LENGTH } from '../../shared/validation.ts'
+import { toAsset } from '../dto.ts'
+import { idParam, pageQuery, searchQuery, validate } from '../validate.ts'
 
 const ASSETS_PER_PAGE = 48
 

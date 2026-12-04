@@ -1,6 +1,8 @@
-import { createApp } from './app'
-import { readEnv } from './env'
+import type { AppType } from '#types/api'
+import { createApp } from './app.ts'
+import { readEnv } from './env.ts'
 
-export const app = createApp(readEnv(process.env))
+let app: AppType | undefined
 
-export default (request: Request) => app.fetch(request)
+export default (request: Request) =>
+    (app ??= createApp(readEnv(Netlify.env.toObject()))).fetch(request)

@@ -100,6 +100,24 @@ describe('createStoryblok', () => {
         expect(calls.map(({ path }) => path)).toEqual(['', '', '/v2/cdn/stories'])
     })
 
+    it('prefetches the preview token and forgets a prefetch that failed', async () => {
+        let spaceFails = true
+        const { storyblok, calls } = client(({ path }) => {
+            if (path === '') {
+                return spaceFails
+                    ? json(['Unavailable'], { status: 500 })
+                    : json({ space: { first_token: 'preview-token' } })
+            }
+            return json({ stories: [] })
+        })
+        storyblok.prefetchPreviewToken()
+        await new Promise((resolve) => setTimeout(resolve))
+        spaceFails = false
+        storyblok.prefetchPreviewToken()
+        expect(await storyblok.listStoryContents([1])).toEqual([])
+        expect(calls.map(({ path }) => path)).toEqual(['', '', '/v2/cdn/stories'])
+    })
+
     it('fails clearly when the space has no preview token', async () => {
         const { storyblok, calls } = client(() => json({ space: { first_token: null } }))
         await expect(storyblok.listStoryContents([1])).rejects.toMatchObject({

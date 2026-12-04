@@ -16,7 +16,7 @@ import type {
     StoryblokStory,
     StoryblokStoryVersion,
 } from '#types/storyblok'
-import { BLOG } from '../shared/blog'
+import { BLOG } from '../shared/blog.ts'
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 

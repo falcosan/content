@@ -132,11 +132,19 @@ export const createStoryblok = ({
 
     let previewToken: Promise<string> | undefined
 
-    const readPreviewToken = () =>
-        (previewToken ??= getSpace().then(({ first_token }) => {
+    const forgetPreviewToken = (token: Promise<string>) => {
+        if (previewToken === token) previewToken = undefined
+    }
+
+    const readPreviewToken = () => {
+        if (previewToken) return previewToken
+        const token = getSpace().then(({ first_token }) => {
             if (!first_token) throw new StoryblokError(502, 'The space has no preview token')
             return first_token
-        }))
+        })
+        token.catch(() => forgetPreviewToken(token))
+        return (previewToken = token)
+    }
 
     const listStoryContents = async (ids: number[]) => {
         if (!ids.length) return []
@@ -155,7 +163,7 @@ export const createStoryblok = ({
                 )
             ).data.stories
         } catch (error) {
-            if (previewToken === pendingToken) previewToken = undefined
+            forgetPreviewToken(pendingToken)
             throw error
         }
     }
@@ -185,6 +193,7 @@ export const createStoryblok = ({
         unpublishStory: async (id: number) => {
             await request('GET', `stories/${id}/unpublish`)
         },
+        prefetchPreviewToken: () => void readPreviewToken(),
         listStoryContents,
         listComponents: async () =>
             (await data<{ components: StoryblokComponent[] }>('GET', 'components')).components,

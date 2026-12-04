@@ -5,7 +5,7 @@ import { HTTPException } from 'hono/http-exception'
 import { sign, verify } from 'hono/jwt'
 import { z } from 'zod'
 import type { Env } from '#types/server'
-import { validate } from './validate'
+import { validate } from './validate.ts'
 
 const SESSION_COOKIE = 'session'
 

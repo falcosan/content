@@ -1,15 +1,16 @@
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { csrf } from 'hono/csrf'
+import { secureHeaders } from 'hono/secure-headers'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { Env } from '#types/server'
-import { assetRoutes } from './routes/assets'
-import { folderRoutes } from './routes/folders'
-import { schemaRoutes } from './routes/schema'
-import { previewRoutes, storyRoutes } from './routes/stories'
-import { createPreviewTokens } from './preview'
-import { createSession } from './session'
-import { createStoryblok, StoryblokError } from './storyblok'
+import { assetRoutes } from './routes/assets.ts'
+import { folderRoutes } from './routes/folders.ts'
+import { schemaRoutes } from './routes/schema.ts'
+import { previewRoutes, storyRoutes } from './routes/stories.ts'
+import { createPreviewTokens } from './preview.ts'
+import { createSession } from './session.ts'
+import { createStoryblok, StoryblokError } from './storyblok.ts'
 
 const FORWARDED_STATUSES = new Set([404, 409, 422, 429])
 
@@ -31,6 +32,7 @@ export const createApp = (env: Env, fetch: typeof globalThis.fetch = globalThis.
 
     const app = new Hono({ getPath: (request) => new URL(request.url).pathname })
         .basePath('/api')
+        .use(secureHeaders())
         .use(csrf())
         .route('/session', session.routes)
         .route('/preview', previewRoutes(storyblok, env.STORY_DOMAIN_PRO, previews))

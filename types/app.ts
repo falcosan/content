@@ -1,7 +1,7 @@
 import '@tanstack/vue-query'
 import type { Component } from 'vue'
 import 'vue-router'
-import type { AssetFolder } from './api'
+import type { AssetFolder } from './api.ts'
 
 export type StatusFilter = 'all' | 'published' | 'draft'
 

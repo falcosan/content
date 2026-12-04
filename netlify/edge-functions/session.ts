@@ -1,6 +1,6 @@
-import type { Config } from '@netlify/functions'
+import type { Config } from '@netlify/edge-functions'
 
-export { default } from '../../server/netlify'
+export { default } from '../../server/netlify.ts'
 
 export const config: Config = {
     path: '/api/session',

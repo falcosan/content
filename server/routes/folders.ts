@@ -1,9 +1,9 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import type { Storyblok } from '#types/storyblok'
-import { MAX_LENGTH } from '../../shared/validation'
-import { toAssetFolder } from '../dto'
-import { idParam, validate } from '../validate'
+import { MAX_LENGTH } from '../../shared/validation.ts'
+import { toAssetFolder } from '../dto.ts'
+import { idParam, validate } from '../validate.ts'
 
 const folderBody = z.object({
     name: z.string().trim().min(1).max(MAX_LENGTH.folderName),

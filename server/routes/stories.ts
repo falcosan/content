@@ -2,13 +2,13 @@ import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
 import type { Storyblok, StoryblokStory, StoryContent } from '#types/storyblok'
-import { BLOG } from '../../shared/blog'
-import { MAX_LENGTH } from '../../shared/validation'
-import { toStory, toStorySummary, toStoryVersion } from '../dto'
-import type { PreviewTokens } from '../preview'
-import { slugCandidates } from '../slug'
-import { StoryblokError } from '../storyblok'
-import { idParam, pageQuery, searchQuery, validate } from '../validate'
+import { BLOG } from '../../shared/blog.ts'
+import { MAX_LENGTH } from '../../shared/validation.ts'
+import { toStory, toStorySummary, toStoryVersion } from '../dto.ts'
+import type { PreviewTokens } from '../preview.ts'
+import { slugCandidates } from '../slug.ts'
+import { StoryblokError } from '../storyblok.ts'
+import { idParam, pageQuery, searchQuery, validate } from '../validate.ts'
 
 const STORIES_PER_PAGE = 24
 
@@ -110,6 +110,7 @@ export const storyRoutes = (storyblok: Storyblok, siteUrl: string, previews: Pre
     new Hono()
         .get('/', validate('query', listQuery), async (c) => {
             const { page, search, status } = c.req.valid('query')
+            storyblok.prefetchPreviewToken()
             const { data, total } = await storyblok.listStories({
                 starts_with: `${BLOG.folder}/`,
                 story_only: 1,

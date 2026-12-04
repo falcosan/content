@@ -45,7 +45,7 @@
     "devDependencies": {
         "@eslint/js": "^10.0.1",
         "@hono/vite-dev-server": "^0.26.1",
-        "@netlify/functions": "^6.0.2",
+        "@netlify/edge-functions": "^4.0.4",
         "@playwright/test": "^1.64.1",
         "@storyblok/management-api-client": "^0.9.1",
         "@tailwindcss/vite": "^4.3.3",

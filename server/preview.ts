@@ -1,6 +1,6 @@
 import { sign, verify } from 'hono/jwt'
 import type { Env } from '#types/server'
-import { deriveKey } from './session'
+import { deriveKey } from './session.ts'
 
 export const createPreviewTokens = (env: Env) => {
     const key = deriveKey(env, 'preview')

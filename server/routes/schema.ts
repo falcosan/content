@@ -3,10 +3,10 @@ import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
 import type { FieldOption } from '#types/api'
 import type { Storyblok } from '#types/storyblok'
-import { BLOG } from '../../shared/blog'
-import { MAX_LENGTH } from '../../shared/validation'
-import { acceptsNewOptions, toFields } from '../dto'
-import { validate } from '../validate'
+import { BLOG } from '../../shared/blog.ts'
+import { MAX_LENGTH } from '../../shared/validation.ts'
+import { acceptsNewOptions, toFields } from '../dto.ts'
+import { validate } from '../validate.ts'
 
 const HIDDEN_FIELDS = new Set<string>(BLOG.hiddenFields)
 

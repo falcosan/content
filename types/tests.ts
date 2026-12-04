@@ -1,4 +1,4 @@
-import type { StoryblokAssetFolder, StoryblokComponent, StoryContent } from './storyblok'
+import type { StoryblokAssetFolder, StoryblokComponent, StoryContent } from './storyblok.ts'
 
 export interface MockStory {
     id: number
