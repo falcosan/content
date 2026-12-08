@@ -327,7 +327,7 @@ const confirmDiscard = async () => {
             />
             <div :class="BADGE_SLOT">
                 <StatusBadge :status="story.data.value.status" />
-                <span class="truncate text-xs text-text-light max-sm:sr-only" aria-live="polite">
+                <span class="text-xs text-text-light max-sm:sr-only" aria-live="polite">
                     {{ save.isPending.value ? 'Saving…' : dirty ? 'Unsaved changes' : '' }}
                 </span>
             </div>

@@ -70,13 +70,13 @@
     @apply block w-full appearance-none rounded-md border border-border bg-bg px-3 py-2 text-sm text-text transition-colors outline-none placeholder:text-text-light hover:border-text-light focus:border-accent disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-2 aria-invalid:border-text pointer-coarse:text-base;
 
     &:where(:not(textarea)) {
-        @apply h-9 py-1.5 pointer-coarse:h-11;
+        @apply min-h-9 py-1.5 pointer-coarse:min-h-11;
     }
 
     &:where(select) {
         --chevron:
             transparent calc(50% - 1px), var(--color-text-light) 0 calc(50% + 1px), transparent 0;
-        @apply bg-no-repeat pr-8 text-ellipsis;
+        @apply bg-no-repeat pr-8 whitespace-normal wrap-anywhere;
         background-image:
             linear-gradient(45deg, var(--chevron)), linear-gradient(-45deg, var(--chevron));
         background-position:
@@ -92,7 +92,7 @@
 }
 
 @utility control-sm {
-    @apply h-8 px-2.5 text-xs pointer-coarse:h-11 pointer-coarse:text-base;
+    @apply min-h-8 px-2.5 text-xs pointer-coarse:min-h-11 pointer-coarse:text-base;
 
     &:where(select) {
         @apply pr-8;

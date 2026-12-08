@@ -13,10 +13,10 @@ const BADGES: Record<StoryStatus, { label: string; class: string }> = {
 <template>
     <span
         :class="[
-            'inline-flex h-6 min-w-0 items-center rounded-full border px-2.5 text-xs font-medium',
+            'inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-medium whitespace-nowrap',
             BADGES[status].class,
         ]"
     >
-        <span class="truncate">{{ BADGES[status].label }}</span>
+        {{ BADGES[status].label }}
     </span>
 </template>
