@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, START_LOCATION } from 'vue-router'
 import { api, errorMessage, parseResponse } from './api/client'
 import { sessionQuery } from './api/queries'
 import { queryClient } from './api/queryClient'
@@ -70,6 +70,7 @@ export const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
+    if (to.meta.public && to.name !== 'login') return true
     const session = await queryClient.ensureQueryData(sessionQuery()).catch(() => null)
     if (to.name === 'login') return session ? safeRedirect(to.query.redirect) : true
     if (to.meta.public || session) return true
@@ -78,4 +79,8 @@ router.beforeEach(async (to) => {
 
 router.afterEach((to) => {
     document.title = to.meta.title ? `${to.meta.title} · ${APP_TITLE}` : APP_TITLE
+})
+
+router.onError((_, to) => {
+    if (router.currentRoute.value !== START_LOCATION) location.assign(router.resolve(to).href)
 })

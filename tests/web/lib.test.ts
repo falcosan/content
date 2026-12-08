@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Asset, Field, Story } from '#types/api'
 import type { AssetFilters } from '#types/app'
 import {
@@ -27,7 +27,7 @@ import { parseHttpsUrl, parseHttpUrl, toEmbedUrl } from '@/lib/embed'
 import { keepWhileSearching } from '@/lib/filters'
 import { roveFocus } from '@/lib/focus'
 import { flattenFolders, folderLabel } from '@/lib/folders'
-import { formatBytes, formatDate, formatDateTime, formatRelative } from '@/lib/format'
+import { formatBytes, formatDate, formatDateTime, formatRelative, localIsoDate } from '@/lib/format'
 import { safeRedirect } from '@/lib/navigation'
 import { validateContent } from '@/lib/validation'
 
@@ -260,6 +260,11 @@ describe('content', () => {
 })
 
 describe('format', () => {
+    afterEach(() => {
+        vi.useRealTimers()
+        vi.unstubAllEnvs()
+    })
+
     const unit = (value: number, name: string, digits = 0) =>
         new Intl.NumberFormat(undefined, {
             style: 'unit',
@@ -286,6 +291,12 @@ describe('format', () => {
         expect(formatDate('2026-09-05')).toBe('05 Sep 2026')
         expect(formatDate('2022-11-09 00:00')).toBe('09 Nov 2022')
         expect(formatDateTime('2026-10-15T09:05:00')).toBe('15 Oct 2026, 09:05')
+    })
+
+    it("gives today's date where the editor is, not in UTC", () => {
+        vi.stubEnv('TZ', 'Europe/Madrid')
+        vi.useFakeTimers({ now: Date.parse('2026-01-01T23:30:00Z') })
+        expect(localIsoDate()).toBe('2026-01-02')
     })
 
     it('picks the largest fitting relative unit', () => {

@@ -33,9 +33,8 @@ const providers = (parents: string): Provider[] => [
 ]
 
 export const parseHttpUrl = (value: string) => {
-    if (!URL.canParse(value.trim())) return null
-    const url = new URL(value.trim())
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url : null
+    const url = URL.parse(value.trim())
+    return url?.protocol === 'https:' || url?.protocol === 'http:' ? url : null
 }
 
 export const parseHttpsUrl = (value: string) => {

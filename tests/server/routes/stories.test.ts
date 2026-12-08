@@ -1,9 +1,14 @@
-import { describe, expect, it } from 'vitest'
-import { createSignedInApp, createTestApp, json, storyFixture } from '../fakes'
+import { sign } from 'hono/jwt'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { deriveKey } from '../../../server/session'
+import { createSignedInApp, createTestApp, json, storyFixture, testEnv } from '../fakes'
 
 const validBody = {
     content: { component: 'Post', title: 'Hello', long_text: '<p>Body</p>' },
+    updatedAt: '2025-01-02T10:00:00.000Z',
 }
+
+const newPost = (title: string) => JSON.stringify({ title, date: '2025-03-01' })
 
 const candidates = (folder: string, base: string) =>
     [base, ...Array.from({ length: 49 }, (_, index) => `${base}-${index + 2}`)]
@@ -18,6 +23,10 @@ const slugTaken = () => json({ slug: ['has already been taken'] }, { status: 422
 
 const draftFixture = (overrides: Parameters<typeof storyFixture>[0] = {}) =>
     storyFixture({ published: false, first_published_at: null, ...overrides })
+
+afterEach(() => {
+    vi.useRealTimers()
+})
 
 describe('story routes', () => {
     it('lists blog posts with their full content and status', async () => {
@@ -65,6 +74,7 @@ describe('story routes', () => {
             is_published: 'true',
         })
         expect(calls.at(-1)?.query).toEqual({
+            excluding_fields: 'long_text',
             by_ids: '7,8,9',
             version: 'draft',
             per_page: '3',
@@ -124,7 +134,7 @@ describe('story routes', () => {
         })
         const response = await request('/api/stories', {
             method: 'POST',
-            body: JSON.stringify({ title: '  The Year of the Rust Rewrite ' }),
+            body: newPost('  The Year of the Rust Rewrite '),
         })
         expect(response.status).toBe(201)
         expect(await response.json()).toEqual({ id: 55 })
@@ -141,12 +151,14 @@ describe('story routes', () => {
                     name: 'The Year of the Rust Rewrite',
                     slug: 'year-rust-rewrite',
                     parent_id: 100,
-                    content: { component: 'Post', title: 'The Year of the Rust Rewrite' },
+                    content: {
+                        component: 'Post',
+                        title: 'The Year of the Rust Rewrite',
+                        date: '2025-03-01',
+                    },
                 },
             },
         })
-        const content = (calls[2]?.body as { story: { content: { date: string } } }).story.content
-        expect(content.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     })
 
     it('numbers the slug after the ones already taken', async () => {
@@ -160,7 +172,7 @@ describe('story routes', () => {
                 ],
             })
         })
-        await request('/api/stories', { method: 'POST', body: '{"title":"New post"}' })
+        await request('/api/stories', { method: 'POST', body: newPost('New post') })
         expect(calls.filter(({ method }) => method === 'POST')).toHaveLength(1)
         expect(calls[2]?.body).toMatchObject({ story: { slug: 'new-post-3' } })
     })
@@ -173,7 +185,7 @@ describe('story routes', () => {
         })
         const response = await request('/api/stories', {
             method: 'POST',
-            body: '{"title":"New post"}',
+            body: newPost('New post'),
         })
         expect(response.status).toBe(201)
         expect(
@@ -196,9 +208,9 @@ describe('story routes', () => {
         })
         const response = await request('/api/stories', {
             method: 'POST',
-            body: '{"title":"New post"}',
+            body: newPost('New post'),
         })
-        expect(response.status).toBe(409)
+        expect(response.status).toBe(422)
         expect(await response.json()).toEqual({ error: 'Too many posts share this title' })
         expect(calls.some(({ method }) => method === 'POST')).toBe(false)
     })
@@ -210,9 +222,9 @@ describe('story routes', () => {
         })
         const response = await request('/api/stories', {
             method: 'POST',
-            body: '{"title":"New post"}',
+            body: newPost('New post'),
         })
-        expect(response.status).toBe(409)
+        expect(response.status).toBe(422)
         expect(
             calls
                 .filter(({ method }) => method === 'POST')
@@ -224,7 +236,7 @@ describe('story routes', () => {
         const { request } = await createSignedInApp(() => json({ stories: [] }))
         const response = await request('/api/stories', {
             method: 'POST',
-            body: JSON.stringify({ title: 'New' }),
+            body: newPost('New'),
         })
         expect(response.status).toBe(500)
         expect(await response.json()).toEqual({ error: 'Blog folder not found' })
@@ -235,6 +247,8 @@ describe('story routes', () => {
         { title: '   ' },
         { title: 'x'.repeat(256) },
         { name: 'New', slug: 'new' },
+        { title: 'New' },
+        { title: 'New', date: '2025-13-01' },
     ])('rejects %j', async (body) => {
         const { request, calls } = await createSignedInApp(() => json({}))
         const response = await request('/api/stories', {
@@ -252,7 +266,7 @@ describe('story routes', () => {
         })
         const response = await request('/api/stories', {
             method: 'POST',
-            body: JSON.stringify({ title: 'New' }),
+            body: newPost('New'),
         })
         expect(response.status).toBe(422)
         expect(await response.json()).toEqual({ error: 'content is invalid' })
@@ -299,6 +313,29 @@ describe('story routes', () => {
         expect(stories.status).toBe(401)
     })
 
+    it('expires preview links after seven days', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] })
+        const { request } = await createSignedInApp(() =>
+            json({ story: storyFixture({ published: false }) })
+        )
+        const { previewToken } = await (await request('/api/stories/7')).json()
+        const { app } = createTestApp(() => json({ story: storyFixture({ published: false }) }))
+        const sevenDays = 7 * 24 * 60 * 60 * 1000
+
+        vi.setSystemTime(Date.now() + sevenDays - 1000)
+        expect((await app.request(`/api/preview/${previewToken}`)).status).toBe(200)
+
+        vi.setSystemTime(Date.now() + 2000)
+        const expired = await app.request(`/api/preview/${previewToken}`)
+        expect(expired.status).toBe(404)
+        expect(await expired.json()).toEqual({
+            error: 'This preview link is invalid or has expired',
+        })
+
+        const timeless = await sign({ id: 7 }, await deriveKey(testEnv, 'preview'))
+        expect((await app.request(`/api/preview/${timeless}`)).status).toBe(404)
+    })
+
     it('hides previews of stories outside the blog folder', async () => {
         const { request } = await createSignedInApp(() => json({ story: storyFixture() }))
         const { previewToken } = await (await request('/api/stories/7')).json()
@@ -306,33 +343,46 @@ describe('story routes', () => {
         expect((await app.request(`/api/preview/${previewToken}`)).status).toBe(404)
     })
 
-    it('lists versions newest first and restores one', async () => {
+    it('lists a page of versions and restores one', async () => {
         const { request, calls } = await createSignedInApp(({ path }) =>
             path === 'story_versions'
-                ? json({
-                      story_versions: [
-                          {
-                              id: 1,
-                              created_at: '2025-01-01T10:00:00.000Z',
-                              status: 'draft',
-                              user: { friendly_name: 'Daniele' },
-                          },
-                          {
-                              id: 2,
-                              created_at: '2025-01-02T10:00:00.000Z',
-                              status: 'published',
-                              user: null,
-                          },
-                      ],
-                  })
+                ? json(
+                      {
+                          story_versions: [
+                              {
+                                  id: 2,
+                                  created_at: '2025-01-02T10:00:00.000Z',
+                                  status: 'published',
+                                  user: null,
+                              },
+                              {
+                                  id: 1,
+                                  created_at: '2025-01-01T10:00:00.000Z',
+                                  status: 'draft',
+                                  user: { friendly_name: 'Daniele' },
+                              },
+                          ],
+                      },
+                      { headers: { total: '102' } }
+                  )
                 : json({ story: storyFixture({ name: 'Hello' }) })
         )
-        const versions = await (await request('/api/stories/7/versions')).json()
-        expect(versions).toEqual([
-            { id: 2, createdAt: '2025-01-02T10:00:00.000Z', status: 'published', author: '' },
-            { id: 1, createdAt: '2025-01-01T10:00:00.000Z', status: 'draft', author: 'Daniele' },
-        ])
-        expect(calls[1]?.query).toEqual({ by_story_id: '7', per_page: '100' })
+        const versions = await (await request('/api/stories/7/versions?page=2')).json()
+        expect(versions).toEqual({
+            versions: [
+                { id: 2, createdAt: '2025-01-02T10:00:00.000Z', status: 'published', author: '' },
+                {
+                    id: 1,
+                    createdAt: '2025-01-01T10:00:00.000Z',
+                    status: 'draft',
+                    author: 'Daniele',
+                },
+            ],
+            total: 102,
+            page: 2,
+            perPage: 100,
+        })
+        expect(calls[1]?.query).toEqual({ by_story_id: '7', per_page: '100', page: '2' })
 
         const restored = await request('/api/stories/7/versions/2/restore', { method: 'POST' })
         expect(restored.status).toBe(204)
@@ -499,6 +549,29 @@ describe('story routes', () => {
         expect(calls[3]?.body).toMatchObject({ publish: true })
     })
 
+    it('refuses to overwrite a post that changed since it was loaded', async () => {
+        const { request, calls } = await createSignedInApp(() => json({ story: storyFixture() }))
+        const stale = await request('/api/stories/7', {
+            method: 'PUT',
+            body: JSON.stringify({ ...validBody, updatedAt: '2025-01-01T09:00:00.000Z' }),
+        })
+        expect(stale.status).toBe(409)
+        expect(await stale.json()).toEqual({
+            error: 'This post changed in another tab or device. Copy your edits and reload.',
+        })
+        expect(calls.map(({ method, path }) => `${method} ${path}`)).toEqual(['GET stories/7'])
+
+        const unversioned = await request('/api/stories/7', {
+            method: 'PUT',
+            body: JSON.stringify({ ...validBody, updatedAt: undefined }),
+        })
+        expect(unversioned.status).toBe(400)
+        expect((await unversioned.json()).error).toContain(
+            'This editor is out of date. Copy your edits and reload.'
+        )
+        expect(calls).toHaveLength(1)
+    })
+
     it('regenerates the slug from the title until the post is first published', async () => {
         const { request, calls } = await createSignedInApp(({ query }) =>
             query.by_slugs
@@ -506,7 +579,10 @@ describe('story routes', () => {
                 : json({ story: draftFixture({ slug: 'old-title' }) })
         )
         const content = { component: 'Post', title: 'Café Culture in the Age of AI' }
-        await request('/api/stories/7', { method: 'PUT', body: JSON.stringify({ content }) })
+        await request('/api/stories/7', {
+            method: 'PUT',
+            body: JSON.stringify({ ...validBody, content }),
+        })
         expect(calls.map(({ method, path }) => `${method} ${path}`)).toEqual([
             'GET stories/7',
             'GET stories',
@@ -553,7 +629,7 @@ describe('story routes', () => {
         const content = { component: 'Post', title: 'A brand new title' }
         await request('/api/stories/7', {
             method: 'PUT',
-            body: JSON.stringify({ content, publish: true }),
+            body: JSON.stringify({ ...validBody, content, publish: true }),
         })
         expect(calls.map(({ method, path }) => `${method} ${path}`)).toEqual([
             'GET stories/7',
@@ -570,7 +646,10 @@ describe('story routes', () => {
             json({ story: draftFixture({ slug: 'kept' }) })
         )
         const content = { component: 'Post', title: '   ' }
-        await request('/api/stories/7', { method: 'PUT', body: JSON.stringify({ content }) })
+        await request('/api/stories/7', {
+            method: 'PUT',
+            body: JSON.stringify({ ...validBody, content }),
+        })
         expect(calls).toHaveLength(2)
         expect(calls[1]?.body).toMatchObject({ story: { name: 'Hello world', slug: 'kept' } })
     })
@@ -585,7 +664,10 @@ describe('story routes', () => {
         })
         const response = await request('/api/stories/7', {
             method: 'PUT',
-            body: JSON.stringify({ content: { component: 'Post', title: 'New Title' } }),
+            body: JSON.stringify({
+                ...validBody,
+                content: { component: 'Post', title: 'New Title' },
+            }),
         })
         expect(response.status).toBe(200)
         expect(
@@ -603,7 +685,10 @@ describe('story routes', () => {
         })
         const response = await request('/api/stories/7', {
             method: 'PUT',
-            body: JSON.stringify({ content: { component: 'Post', title: 'New Title' } }),
+            body: JSON.stringify({
+                ...validBody,
+                content: { component: 'Post', title: 'New Title' },
+            }),
         })
         expect(response.status).toBe(422)
         expect(await response.json()).toEqual({ error: 'content is invalid' })
@@ -615,7 +700,10 @@ describe('story routes', () => {
             json({ story: storyFixture({ published: true, first_published_at: null }) })
         )
         const content = { component: 'Post', title: 'Renamed' }
-        await request('/api/stories/7', { method: 'PUT', body: JSON.stringify({ content }) })
+        await request('/api/stories/7', {
+            method: 'PUT',
+            body: JSON.stringify({ ...validBody, content }),
+        })
         expect(calls.map(({ method, path }) => `${method} ${path}`)).toEqual([
             'GET stories/7',
             'PUT stories/7',
@@ -629,7 +717,10 @@ describe('story routes', () => {
     ])('names the story from the title %#', async (fields, name) => {
         const { request, calls } = await createSignedInApp(() => json({ story: storyFixture() }))
         const content = { component: 'Post', ...fields }
-        await request('/api/stories/7', { method: 'PUT', body: JSON.stringify({ content }) })
+        await request('/api/stories/7', {
+            method: 'PUT',
+            body: JSON.stringify({ ...validBody, content }),
+        })
         const story = (calls[1]?.body as { story: { name: string } }).story
         expect(story.name).toBe(name)
         expect(story.name.isWellFormed()).toBe(true)

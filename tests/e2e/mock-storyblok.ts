@@ -79,6 +79,7 @@ const components = (): StoryblokComponent[] => [
     {
         id: 77,
         name: 'Post',
+        updated_at: timestamp(1),
         schema: {
             file: { type: 'asset', pos: 0, filetypes: ['images'], allow_external_url: true },
             categories: {
@@ -171,6 +172,27 @@ const cdnStories = (response: ServerResponse, query: URLSearchParams) => {
         .filter(({ id }) => ids.has(id))
         .map(({ id, content }) => ({ id, content }))
     return send(response, 200, { stories: paginate(stories, query) })
+}
+
+const listVersions = (response: ServerResponse, query: URLSearchParams) => {
+    const versions = state.versions
+        .filter(({ story_id }) => story_id === Number(query.get('by_story_id')))
+        .toSorted((a, b) => b.created_at.localeCompare(a.created_at))
+    const listedVersions = paginate(versions, query).map(
+        ({ id, story_id, created_at, status }) => ({
+            id,
+            story_id,
+            created_at,
+            status,
+            user: { friendly_name: 'Editor' },
+        })
+    )
+    return send(
+        response,
+        200,
+        { story_versions: listedVersions },
+        { total: String(versions.length) }
+    )
 }
 
 const listStories = (query: URLSearchParams) => {
@@ -282,6 +304,7 @@ const handleStories = async (
     if (action === 'unpublish') {
         story.published = false
         story.unpublished_changes = false
+        story.updated_at = new Date().toISOString()
         return send(response, 200, { story })
     }
     if (request.method === 'GET') return send(response, 200, { story })
@@ -434,10 +457,16 @@ const handleComponents = async (
     if (!id) return send(response, 200, { components: state.components })
     const component = state.components.find((candidate) => candidate.id === Number(id))
     if (!component || request.method !== 'PUT') return notFound(response)
-    const { component: input } = (await readJson(request)) as {
+    const { component: input, enforce_version_validation } = (await readJson(request)) as {
         component: Partial<StoryblokComponent>
+        enforce_version_validation?: boolean
     }
-    Object.assign(component, input)
+    if (enforce_version_validation && input.updated_at !== component.updated_at) {
+        return send(response, 409, {
+            error: { message: 'This component was changed by someone else since you loaded it.' },
+        })
+    }
+    Object.assign(component, input, { updated_at: new Date().toISOString() })
     return send(response, 200, { component })
 }
 
@@ -467,19 +496,7 @@ const route = async (request: IncomingMessage, response: ServerResponse) => {
         case 'components':
             return handleComponents(request, response, parts[0])
         case 'story_versions':
-            return send(response, 200, {
-                story_versions: state.versions
-                    .filter(
-                        ({ story_id }) => story_id === Number(url.searchParams.get('by_story_id'))
-                    )
-                    .map(({ id, story_id, created_at, status }) => ({
-                        id,
-                        story_id,
-                        created_at,
-                        status,
-                        user: { friendly_name: 'Editor' },
-                    })),
-            })
+            return listVersions(response, url.searchParams)
         default:
             return notFound(response)
     }

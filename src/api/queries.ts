@@ -89,10 +89,17 @@ export const assetsQuery = (filters: AssetFilters) =>
     })
 
 export const versionsQuery = (id: number) =>
-    queryOptions({
+    infiniteQueryOptions({
         queryKey: keys.versions(id),
-        queryFn: () =>
-            parseResponse(api.stories[':id'].versions.$get({ param: { id: String(id) } })),
+        queryFn: ({ pageParam }) =>
+            parseResponse(
+                api.stories[':id'].versions.$get({
+                    param: { id: String(id) },
+                    query: { page: String(pageParam) },
+                })
+            ),
+        initialPageParam: 1,
+        getNextPageParam: nextPage,
         staleTime: 0,
     })
 

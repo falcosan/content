@@ -22,6 +22,12 @@ describe('readEnv', () => {
         })
     })
 
+    it('ends the site URL with a slash so post paths resolve under it', () => {
+        expect(readEnv({ ...valid, STORY_DOMAIN_PRO: 'https://example.com/es' })).toMatchObject({
+            STORY_DOMAIN_PRO: 'https://example.com/es/',
+        })
+    })
+
     it.each([
         ['a password that is not a SHA-256 hex digest', { STORY_AUTH_PASSWORD: 'secret' }],
         ['a space id that is not a number', { STORY_ID_SPACE: 'space' }],

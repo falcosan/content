@@ -34,6 +34,8 @@ export const formatDate = (value: string) => {
     return dayMonthYear(DATE_ONLY.test(value) ? utcDateFormat : dateFormat, date)
 }
 
+export const localIsoDate = () => new Date().toLocaleDateString('sv-SE')
+
 export const formatDateTime = (value: string) => {
     const date = new Date(value)
     return `${dayMonthYear(dateFormat, date)}, ${timeFormat.format(date)}`

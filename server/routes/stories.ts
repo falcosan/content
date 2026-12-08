@@ -12,9 +12,13 @@ import { idParam, pageQuery, searchQuery, validate } from '../validate.ts'
 
 const STORIES_PER_PAGE = 24
 
+const VERSIONS_PER_PAGE = 100
+
 const SLUG_ATTEMPTS = 3
 
 const titleBody = z.object({ title: z.string().trim().min(1).max(MAX_LENGTH.storyName) })
+
+const newStoryBody = titleBody.extend({ date: z.iso.date() })
 
 const listQuery = z.object({
     page: pageQuery,
@@ -25,11 +29,10 @@ const listQuery = z.object({
 const storyBody = z.object({
     content: z.looseObject({ component: z.literal(BLOG.component) }),
     publish: z.boolean().default(false),
+    updatedAt: z.string({ error: 'This editor is out of date. Copy your edits and reload.' }),
 })
 
 const versionParam = idParam.extend({ versionId: z.coerce.number().int().positive() })
-
-const today = () => new Date().toISOString().slice(0, 10)
 
 const titleOf = (content: Record<string, unknown> = {}) => {
     const title = content[BLOG.fields.title]
@@ -69,7 +72,7 @@ const saveWithSlug = async (
             if (!isSlugTaken(error)) throw error
         }
     }
-    throw new HTTPException(409, { message: 'Too many posts share this title' })
+    throw new HTTPException(422, { message: 'Too many posts share this title' })
 }
 
 const saveStory = (
@@ -102,7 +105,8 @@ export const previewRoutes = (storyblok: Storyblok, siteUrl: string, previews: P
     new Hono().get('/:token', async (c) => {
         const token = c.req.param('token')
         const id = await previews.read(token)
-        if (!id) throw new HTTPException(404, { message: 'Preview not found' })
+        if (!id)
+            throw new HTTPException(404, { message: 'This preview link is invalid or has expired' })
         return c.json(toStory(await findBlogStory(storyblok, id), siteUrl, token))
     })
 
@@ -120,7 +124,10 @@ export const storyRoutes = (storyblok: Storyblok, siteUrl: string, previews: Pre
                 text_search: search,
                 is_published: status === 'all' ? undefined : status === 'published',
             })
-            const contents = await storyblok.listStoryContents(data.stories.map(({ id }) => id))
+            const contents = await storyblok.listStoryContents(
+                data.stories.map(({ id }) => id),
+                { excluding_fields: BLOG.fields.body }
+            )
             const contentById = new Map(contents.map(({ id, content }) => [id, content]))
             return c.json({
                 stories: data.stories.map((story) =>
@@ -131,8 +138,8 @@ export const storyRoutes = (storyblok: Storyblok, siteUrl: string, previews: Pre
                 perPage: STORIES_PER_PAGE,
             })
         })
-        .post('/', validate('json', titleBody), async (c) => {
-            const { title } = c.req.valid('json')
+        .post('/', validate('json', newStoryBody), async (c) => {
+            const { title, date } = c.req.valid('json')
             const folder = await storyblok.findFolder(BLOG.folder)
             if (!folder) throw new HTTPException(500, { message: 'Blog folder not found' })
             const story = await saveWithSlug(
@@ -146,7 +153,7 @@ export const storyRoutes = (storyblok: Storyblok, siteUrl: string, previews: Pre
                         content: {
                             component: BLOG.component,
                             [BLOG.fields.title]: title,
-                            [BLOG.fields.date]: today(),
+                            [BLOG.fields.date]: date,
                         },
                     })
             )
@@ -158,8 +165,14 @@ export const storyRoutes = (storyblok: Storyblok, siteUrl: string, previews: Pre
         })
         .put('/:id', validate('param', idParam), validate('json', storyBody), async (c) => {
             const { id } = c.req.valid('param')
-            const { content, publish } = c.req.valid('json')
+            const { content, publish, updatedAt } = c.req.valid('json')
             const story = await findBlogStory(storyblok, id)
+            if (story.updated_at !== updatedAt) {
+                throw new HTTPException(409, {
+                    message:
+                        'This post changed in another tab or device. Copy your edits and reload.',
+                })
+            }
             const updated = await saveStory(storyblok, story, content, publish)
             return c.json(toStory(updated, siteUrl, await previews.issue(id)))
         })
@@ -175,14 +188,27 @@ export const storyRoutes = (storyblok: Storyblok, siteUrl: string, previews: Pre
             await storyblok.unpublishStory(id)
             return c.body(null, 204)
         })
-        .get('/:id/versions', validate('param', idParam), async (c) => {
-            const { id } = c.req.valid('param')
-            await findBlogStory(storyblok, id)
-            const versions = await storyblok.listStoryVersions(id)
-            return c.json(
-                versions.map(toStoryVersion).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-            )
-        })
+        .get(
+            '/:id/versions',
+            validate('param', idParam),
+            validate('query', z.object({ page: pageQuery })),
+            async (c) => {
+                const { id } = c.req.valid('param')
+                const { page } = c.req.valid('query')
+                await findBlogStory(storyblok, id)
+                const { data, total } = await storyblok.listStoryVersions({
+                    by_story_id: id,
+                    per_page: VERSIONS_PER_PAGE,
+                    page,
+                })
+                return c.json({
+                    versions: data.story_versions.map(toStoryVersion),
+                    total,
+                    page,
+                    perPage: VERSIONS_PER_PAGE,
+                })
+            }
+        )
         .post('/:id/versions/:versionId/restore', validate('param', versionParam), async (c) => {
             const { id, versionId } = c.req.valid('param')
             await findBlogStory(storyblok, id)

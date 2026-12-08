@@ -29,48 +29,44 @@ export const useUpdateAsset = () => {
     })
 }
 
-export const useMoveAssets = () => {
+const useBulkAssets = <Variables>(
+    idsOf: (variables: Variables) => number[],
+    run: (batch: number[], variables: Variables) => Promise<unknown>,
+    done: string
+) => {
     const invalidate = useInvalidate()
     return useMutation({
-        mutationFn: ({ ids, folderId }: { ids: number[]; folderId: number }) =>
-            inBatches(ids, (batch) =>
-                parseResponse(api.assets.move.$post({ json: { ids: batch, folderId } }))
-            ),
-        onSettled: async (_result, error, { ids }) => {
+        mutationFn: (variables: Variables) =>
+            inBatches(idsOf(variables), (batch) => run(batch, variables)),
+        onSettled: async (_result, error, variables) => {
             await invalidate(keys.assets)
-            if (!error) notify(ids.length === 1 ? 'Asset moved' : `${ids.length} assets moved`)
+            const count = idsOf(variables).length
+            if (!error) notify(count === 1 ? `Asset ${done}` : `${count} assets ${done}`)
         },
     })
 }
 
-export const useDeleteAssets = () => {
-    const invalidate = useInvalidate()
-    return useMutation({
-        mutationFn: (ids: number[]) =>
-            inBatches(ids, (batch) =>
-                parseResponse(api.assets.delete.$post({ json: { ids: batch } }))
-            ),
-        onSettled: async (_result, error, ids) => {
-            await invalidate(keys.assets)
-            if (!error) notify(ids.length === 1 ? 'Asset deleted' : `${ids.length} assets deleted`)
-        },
-    })
-}
+export const useMoveAssets = () =>
+    useBulkAssets(
+        ({ ids }: { ids: number[]; folderId: number }) => ids,
+        (batch, { folderId }) =>
+            parseResponse(api.assets.move.$post({ json: { ids: batch, folderId } })),
+        'moved'
+    )
 
-export const useRestoreAssets = () => {
-    const invalidate = useInvalidate()
-    return useMutation({
-        mutationFn: (ids: number[]) =>
-            inBatches(ids, (batch) =>
-                parseResponse(api.assets.restore.$post({ json: { ids: batch } }))
-            ),
-        onSettled: async (_result, error, ids) => {
-            await invalidate(keys.assets)
-            if (!error)
-                notify(ids.length === 1 ? 'Asset restored' : `${ids.length} assets restored`)
-        },
-    })
-}
+export const useDeleteAssets = () =>
+    useBulkAssets(
+        (ids: number[]) => ids,
+        (batch) => parseResponse(api.assets.delete.$post({ json: { ids: batch } })),
+        'deleted'
+    )
+
+export const useRestoreAssets = () =>
+    useBulkAssets(
+        (ids: number[]) => ids,
+        (batch) => parseResponse(api.assets.restore.$post({ json: { ids: batch } })),
+        'restored'
+    )
 
 export const useSaveFolder = () => {
     const invalidate = useInvalidate()

@@ -100,6 +100,33 @@ test('lists, filters and searches posts', async ({ page }) => {
     await expect(page.getByText('No posts match your filters.')).toBeVisible()
 })
 
+test('opens a post with a full page load when its screen fails to load', async ({ page }) => {
+    let failed = false
+    await page.route(
+        /\/src\/views\/StoryView\.vue/,
+        (route) => {
+            failed = true
+            return route.abort()
+        },
+        { times: 1 }
+    )
+    await page.getByRole('link', { name: /First post/ }).click()
+    await expect(page).toHaveURL(/\/stories\/101$/)
+    await expect(page.getByLabel('Title *')).toHaveValue('First post')
+    expect(failed).toBe(true)
+})
+
+test('does not reload in a loop when the first screen fails to load', async ({ page }) => {
+    await page.route(/\/src\/views\/StoryView\.vue/, (route) => route.abort())
+    const loads: string[] = []
+    page.on('request', (request) => {
+        if (request.isNavigationRequest()) loads.push(request.url())
+    })
+    await page.goto('/stories/101')
+    await page.waitForLoadState('networkidle')
+    expect(loads).toEqual([`${E2E.appUrl}/stories/101`])
+})
+
 test('resets the filters when the posts link is followed', async ({ page }) => {
     await page.goto('/?status=draft&q=draft')
     const rows = page.getByRole('main').getByRole('listitem')
@@ -264,7 +291,7 @@ test('numbers the slug when another post already uses it', async ({ page, mock }
 test('reports a failed creation and keeps the dialog open', async ({ page }) => {
     await page.route('**/api/stories', (route) =>
         route.request().method() === 'POST'
-            ? route.fulfill({ status: 409, json: { error: 'Too many posts share this title' } })
+            ? route.fulfill({ status: 422, json: { error: 'Too many posts share this title' } })
             : route.continue()
     )
     await page.getByRole('button', { name: 'New post' }).click()
@@ -409,6 +436,10 @@ test('previews unpublished posts publicly in a new tab', async ({ page, browser 
     expect(new URL(link).pathname).toMatch(/^\/preview\/[\w-]+\.[\w-]+\.[\w-]+$/)
 
     const visitor = await browser.newPage()
+    const sessionChecks: string[] = []
+    visitor.on('request', (request) => {
+        if (new URL(request.url()).pathname === '/api/session') sessionChecks.push(request.url())
+    })
     const release = await hold(visitor, '**/api/preview/*')
     await visitor.goto(link)
     await expect(visitor.getByRole('status', { name: 'Loading preview' })).toBeVisible()
@@ -418,6 +449,7 @@ test('previews unpublished posts publicly in a new tab', async ({ page, browser 
     await expect(visitor.getByText('Intro of Draft post')).toBeVisible()
     await expect(visitor.getByText('Hello world')).toBeVisible()
     await expect(visitor.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
+    expect(sessionChecks).toEqual([])
     await visitor.close()
 
     await page.goto('/stories/101')
@@ -520,6 +552,71 @@ test('never saves changes the user discarded', async ({ page, mock }) => {
     await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(3)
     expect(puts).toEqual([])
     expect((await mock.story(101)).content.title).toBe('First post')
+})
+
+const unpublish = async (page: Page) => {
+    await page.getByRole('button', { name: 'Unpublish' }).click()
+    await page
+        .getByRole('dialog', { name: 'Unpublish post' })
+        .getByRole('button', { name: 'Unpublish' })
+        .click()
+    await expect(page.getByText('Post unpublished')).toBeVisible()
+}
+
+test('refuses to save over changes made in another tab, even after a reload', async ({
+    page,
+    mock,
+}) => {
+    await page.clock.install()
+    await page.goto('/stories/101')
+    await page.getByLabel('Title *').fill('Stale title')
+    const other = await page.context().newPage()
+    await other.goto('/stories/101')
+    await other.getByLabel('Title *').fill('Saved elsewhere')
+    await other.keyboard.press('ControlOrMeta+s')
+    await expect(other.getByText('Changes saved')).toBeVisible()
+    await other.close()
+
+    await unpublish(page)
+    const puts: string[] = []
+    page.on('request', (request) => {
+        if (request.method() === 'PUT') puts.push(request.url())
+    })
+    await page.keyboard.press('ControlOrMeta+s')
+    await expect(
+        page.getByText('This post changed in another tab or device. Copy your edits and reload.')
+    ).toBeVisible()
+    await page.getByLabel('Title *').fill('Still stale')
+    await page.clock.runFor(10_000)
+    expect(puts).toHaveLength(1)
+    expect((await mock.story(101)).content.title).toBe('Saved elsewhere')
+})
+
+test('autosaves edits made before unpublishing once it finishes', async ({ page, mock }) => {
+    await page.clock.install()
+    await page.goto('/stories/101')
+    await page.getByLabel('Title *').fill('Kept title')
+    const release = await hold(page, '**/api/stories/101/unpublish')
+    const unpublishing = page.waitForRequest('**/api/stories/101/unpublish')
+    await page.getByRole('button', { name: 'Unpublish' }).click()
+    await page
+        .getByRole('dialog', { name: 'Unpublish post' })
+        .getByRole('button', { name: 'Unpublish' })
+        .click()
+    await unpublishing
+    await page.clock.runFor(4000)
+    release()
+    await expect(page.getByText('Post unpublished')).toBeVisible()
+    const saved = page.waitForResponse(
+        (response) =>
+            response.url().endsWith('/api/stories/101') && response.request().method() === 'PUT'
+    )
+    await page.clock.runFor(4000)
+    expect((await saved).ok()).toBe(true)
+    expect(await mock.story(101)).toMatchObject({
+        published: false,
+        content: { title: 'Kept title' },
+    })
 })
 
 test('keeps the slug in step with the title until the post is published', async ({
@@ -800,6 +897,12 @@ test('keeps the code language picker clear of the code', async ({ page, mock }) 
     expect((await mock.story(101)).content.long_text).toContain(
         '<pre><code class="language-javascript">const answer = 42</code></pre>'
     )
+
+    const popup = page.waitForEvent('popup')
+    await page.getByRole('link', { name: 'Preview' }).click()
+    const preview = await popup
+    await expect(preview.locator('pre code')).toHaveText('const answer = 42')
+    await expect(preview.getByLabel('Code language')).toHaveCount(0)
 })
 
 test('uploads images dropped into the editor', async ({ page, mock, storage }) => {
@@ -1112,6 +1215,34 @@ test('restores a previous version from the history', async ({ page, mock }) => {
     expect((await mock.story(101)).content.title).toBe('Original title')
 })
 
+test('loads older versions on demand', async ({ page }) => {
+    const versions = Array.from({ length: 101 }, (_, index) => ({
+        id: 2000 + index,
+        createdAt: new Date(Date.UTC(2025, 0, 1) - index * 60_000).toISOString(),
+        status: 'draft',
+        author: 'Editor',
+    }))
+    await page.route('**/api/stories/101/versions?page=*', (route) => {
+        const current = Number(new URL(route.request().url()).searchParams.get('page'))
+        return route.fulfill({
+            json: {
+                versions: versions.slice((current - 1) * 100, current * 100),
+                total: versions.length,
+                page: current,
+                perPage: 100,
+            },
+        })
+    })
+    await page.goto('/stories/101')
+    await page.getByRole('button', { name: 'Version history' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Version history' })
+    const restores = dialog.getByRole('button', { name: 'Restore' })
+    await expect(restores).toHaveCount(100)
+    await dialog.getByRole('button', { name: 'Load more' }).click()
+    await expect(restores).toHaveCount(101)
+    await expect(dialog.getByRole('button', { name: 'Load more' })).toHaveCount(0)
+})
+
 test('locks version restore while there are unsaved changes', async ({ page }) => {
     await page.goto('/stories/101')
     await page.getByLabel('Title *').fill('Pending edit')
@@ -1121,6 +1252,28 @@ test('locks version restore while there are unsaved changes', async ({ page }) =
         dialog.getByText('Save or discard your changes before restoring a version.')
     ).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Restore' })).toBeDisabled()
+})
+
+test('autosaves edits made while a slow save was running', async ({ page, mock }) => {
+    await page.clock.install()
+    await page.goto('/stories/102')
+    const intro = page.getByLabel('Intro *')
+    await expect(intro).toBeVisible()
+    const release = await hold(page, '**/api/stories/102')
+    await intro.fill('First')
+    await page.clock.runFor(4000)
+    await expect(page.getByText('Saving…')).toBeVisible()
+    await intro.fill('Second')
+    await page.clock.runFor(4000)
+    release()
+    await expect(page.getByText('Unsaved changes')).toBeVisible()
+    const saved = page.waitForResponse(
+        (response) =>
+            response.url().endsWith('/api/stories/102') && response.request().method() === 'PUT'
+    )
+    await page.clock.runFor(4000)
+    await saved
+    expect((await mock.story(102)).content.intro).toBe('Second')
 })
 
 test('autosaves drafts after a pause in typing', async ({ page, mock }) => {

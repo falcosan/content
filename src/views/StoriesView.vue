@@ -18,13 +18,13 @@ const LIST = 'grid gap-3 divide-border/40 sm:gap-0 sm:divide-y'
 const route = useRoute()
 const router = useRouter()
 
-const search = ref(storyFilters(route.query).search)
+const filters = computed(() => storyFilters(route.query))
+const search = ref(filters.value.search)
 const creating = ref(false)
 
 const debouncedSearch = refDebounced(search, SEARCH_DEBOUNCE_MS)
-const stories = useInfiniteQuery(computed(() => storiesQuery(storyFilters(route.query))))
+const stories = useInfiniteQuery(computed(() => storiesQuery(filters.value)))
 
-const filters = computed(() => storyFilters(route.query))
 const status = computed({
     get: () => filters.value.status,
     set: (value: StatusFilter) =>

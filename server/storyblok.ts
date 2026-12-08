@@ -32,6 +32,7 @@ const describe = (body: unknown): string => {
     if (Array.isArray(body)) return body.map(describe).join(', ')
     if (body && typeof body === 'object') {
         if ('error' in body) return describe(body.error)
+        if ('message' in body) return describe(body.message)
         return Object.entries(body)
             .map(([key, value]) => `${key} ${describe(value)}`)
             .join('; ')
@@ -41,8 +42,14 @@ const describe = (body: unknown): string => {
 
 const readBody = async (response: Response): Promise<unknown> => {
     const text = await response.text()
-    if (!text) return null
-    return response.headers.get('content-type')?.includes('json') ? JSON.parse(text) : text
+    const type = response.headers.get('content-type') ?? ''
+    if (!text || type.includes('html')) return null
+    if (!type.includes('json')) return text
+    try {
+        return JSON.parse(text)
+    } catch {
+        throw new StoryblokError(502, 'Storyblok sent an invalid response')
+    }
 }
 
 const RATE_WINDOW_MS = 1000
@@ -50,8 +57,6 @@ const RATE_WINDOW_MS = 1000
 const RETRIES = 5
 
 const BACKOFF_MS = 300
-
-const VERSIONS_PER_PAGE = 100
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -90,7 +95,7 @@ export const createStoryblok = ({
     spaceId,
     token,
     fetch,
-    requestsPerSecond = 5,
+    requestsPerSecond = 3,
 }: StoryblokOptions) => {
     const acquire = createRateLimiter(requestsPerSecond)
 
@@ -105,7 +110,12 @@ export const createStoryblok = ({
             }
             const data = await readBody(response)
             if (!response.ok) {
-                throw new StoryblokError(response.status, describe(data) || response.statusText)
+                throw new StoryblokError(
+                    response.status,
+                    describe(data) ||
+                        response.statusText ||
+                        `Storyblok responded with ${response.status}`
+                )
             }
             return { data: data as T, total: Number(response.headers.get('total') ?? 0) }
         }
@@ -146,11 +156,12 @@ export const createStoryblok = ({
         return (previewToken = token)
     }
 
-    const listStoryContents = async (ids: number[]) => {
+    const listStoryContents = async (ids: number[], params: Query = {}) => {
         if (!ids.length) return []
         const pendingToken = readPreviewToken()
         try {
             const query = {
+                ...params,
                 by_ids: ids.join(','),
                 version: 'draft',
                 per_page: ids.length,
@@ -198,7 +209,9 @@ export const createStoryblok = ({
         listComponents: async () =>
             (await data<{ components: StoryblokComponent[] }>('GET', 'components')).components,
         updateComponent: async (id: number, component: StoryblokComponentInput) => {
-            await request('PUT', `components/${id}`, { body: { component } })
+            await request('PUT', `components/${id}`, {
+                body: { component, enforce_version_validation: true },
+            })
         },
         listAssets: (query: Query) =>
             request<{ assets: StoryblokAsset[] }>('GET', 'assets', { query }),
@@ -224,12 +237,10 @@ export const createStoryblok = ({
         restoreAssets: async (ids: number[]) => {
             await request('POST', 'assets/bulk_restore', { body: { ids } })
         },
-        listStoryVersions: async (storyId: number) =>
-            (
-                await data<{ story_versions: StoryblokStoryVersion[] }>('GET', 'story_versions', {
-                    query: { by_story_id: storyId, per_page: VERSIONS_PER_PAGE },
-                })
-            ).story_versions,
+        listStoryVersions: (query: Query) =>
+            request<{ story_versions: StoryblokStoryVersion[] }>('GET', 'story_versions', {
+                query,
+            }),
         restoreStoryVersion: async (storyId: number, versionId: number) => {
             await request('GET', `stories/${storyId}/restore_with`, {
                 query: { version: versionId, versions_v2: true },

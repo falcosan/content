@@ -53,11 +53,16 @@ const save = useMutation({
         parseResponse(
             api.stories[':id'].$put({
                 param: { id: String(id) },
-                json: { content: { ...value, component: BLOG.component }, publish },
+                json: {
+                    content: { ...value, component: BLOG.component },
+                    publish,
+                    updatedAt: savedUpdatedAt.value,
+                },
             })
         ),
     onSuccess: (updated, { value, publish, auto }) => {
         savedSnapshot.value = snapshot(value)
+        savedUpdatedAt.value = updated.updatedAt
         queryClient.setQueryData(keys.story(id), updated)
         void invalidate()
         if (!auto) notify(publish ? 'Post published' : 'Changes saved')
@@ -89,6 +94,7 @@ const destroy = useMutation({
 
 const draft = ref<StoryContent | null>(null)
 const savedSnapshot = ref('')
+const savedUpdatedAt = ref('')
 const showErrors = ref(false)
 const duplicating = ref(false)
 const historyOpen = ref(false)
@@ -110,7 +116,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 })
 
 const autosave = useDebounceFn(() => {
-    if (!draft.value || !dirty.value || busy.value) return
+    if (!draft.value || !dirty.value || busy.value || statusOf(save.error.value) === 409) return
     save.mutate({ value: cloneDraft(draft.value), publish: false, auto: true })
 }, AUTOSAVE_DELAY_MS)
 
@@ -188,14 +194,21 @@ const actions = computed<MenuItem[]>(() => {
 watch(
     () => story.data.value,
     (value) => {
-        if (!value || dirty.value) return
-        draft.value = toDraft(value)
-        savedSnapshot.value = snapshot(draft.value)
+        if (!value) return
+        const loaded = toDraft(value)
+        if (dirty.value && snapshot(loaded) !== savedSnapshot.value) return
+        if (!dirty.value) draft.value = loaded
+        savedSnapshot.value = snapshot(loaded)
+        savedUpdatedAt.value = value.updatedAt
     },
     { immediate: true }
 )
 
 watch(current, autosave)
+
+watch(busy, (value) => {
+    if (!value && !save.isError.value) void autosave()
+})
 
 onBeforeUnmount(autosave.cancel)
 

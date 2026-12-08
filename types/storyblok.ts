@@ -112,11 +112,13 @@ export type StoryblokSchemaField = {
 export interface StoryblokComponent {
     id: number
     name: string
+    updated_at: string
     schema: Record<string, StoryblokSchemaField>
 }
 
 export interface StoryblokComponentInput {
     schema: StoryblokComponent['schema']
+    updated_at: string
 }
 
 export interface StoryblokSpace {

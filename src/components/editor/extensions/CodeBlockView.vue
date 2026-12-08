@@ -14,6 +14,7 @@ const language = computed({
 <template>
     <NodeViewWrapper class="flex flex-col gap-2">
         <select
+            v-if="editor.isEditable"
             v-model="language"
             contenteditable="false"
             aria-label="Code language"

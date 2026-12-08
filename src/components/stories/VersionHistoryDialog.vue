@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RotateCcw } from '@lucide/vue'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { api, errorMessage, parseResponse } from '@/api/client'
 import { keys, versionsQuery } from '@/api/queries'
@@ -24,7 +24,11 @@ const STATUS: Record<string, string> = {
 }
 
 const queryClient = useQueryClient()
-const versions = useQuery(computed(() => ({ ...versionsQuery(storyId), enabled: open.value })))
+const versions = useInfiniteQuery(
+    computed(() => ({ ...versionsQuery(storyId), enabled: open.value }))
+)
+
+const items = computed(() => versions.data.value?.pages.flatMap((page) => page.versions) ?? [])
 
 const restore = useMutation({
     mutationFn: (versionId: number) =>
@@ -62,13 +66,13 @@ const askRestore = async (versionId: number, createdAt: string) => {
         <p v-else-if="versions.isPending.value" class="text-sm text-text-light" aria-busy="true">
             Loading versions…
         </p>
-        <p v-else-if="!versions.data.value?.length" class="text-sm text-text-light">
+        <p v-else-if="!items.length" class="text-sm text-text-light">
             No versions are available. Storyblok keeps them for a limited time depending on your
             plan.
         </p>
         <ol v-else class="divide-y divide-border/40">
             <li
-                v-for="version in versions.data.value"
+                v-for="version in items"
                 :key="version.id"
                 class="flex items-center justify-between gap-4 py-3"
             >
@@ -89,5 +93,13 @@ const askRestore = async (versionId: number, createdAt: string) => {
                 </UiButton>
             </li>
         </ol>
+        <div v-if="versions.hasNextPage.value" class="mt-4 flex justify-center">
+            <UiButton
+                :loading="versions.isFetchingNextPage.value"
+                @click="versions.fetchNextPage()"
+            >
+                Load more
+            </UiButton>
+        </div>
     </UiDialog>
 </template>

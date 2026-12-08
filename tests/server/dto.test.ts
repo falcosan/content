@@ -57,6 +57,7 @@ describe('dto', () => {
             toFields({
                 id: 1,
                 name: 'Post',
+                updated_at: '2025-04-01T10:00:00.000Z',
                 schema: {
                     blocks: { type: 'bloks' },
                     untyped: {},
@@ -70,6 +71,7 @@ describe('dto', () => {
         const [cover, gallery] = toFields({
             id: 1,
             name: 'Post',
+            updated_at: '2025-04-01T10:00:00.000Z',
             schema: {
                 cover: { type: 'asset', filetypes: ['images'] },
                 gallery: { type: 'asset', allow_external_url: true },

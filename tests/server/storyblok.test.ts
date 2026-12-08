@@ -33,12 +33,13 @@ describe('createStoryblok', () => {
         expect(await storyblok.listStoryContents([])).toEqual([])
         expect(calls).toHaveLength(0)
 
-        expect(await storyblok.listStoryContents([1, 2])).toEqual([
-            { id: 1, content: { intro: 'Full intro' } },
-        ])
+        expect(
+            await storyblok.listStoryContents([1, 2], { excluding_fields: 'long_text' })
+        ).toEqual([{ id: 1, content: { intro: 'Full intro' } }])
         await storyblok.listStoryContents([1])
         expect(calls.map(({ path }) => path)).toEqual(['', '/v2/cdn/stories', '/v2/cdn/stories'])
         expect(calls[1]?.query).toEqual({
+            excluding_fields: 'long_text',
             by_ids: '1,2',
             version: 'draft',
             per_page: '2',
@@ -174,6 +175,10 @@ describe('createStoryblok', () => {
     it.each([
         [['This record could not be found'], 'This record could not be found'],
         [{ error: 'Unauthorized' }, 'Unauthorized'],
+        [
+            { error: { message: 'Changed by someone else.', code: 'component_version_conflict' } },
+            'Changed by someone else.',
+        ],
         [{ slug: ['has already been taken'] }, 'slug has already been taken'],
     ])('describes error body %j', async (body, message) => {
         const { storyblok } = client(() => json(body, { status: 422 }))
@@ -182,13 +187,35 @@ describe('createStoryblok', () => {
         expect(error).toMatchObject({ status: 422, message })
     })
 
-    it('falls back to the status text for empty error bodies', async () => {
+    it.each([
+        [null, {}, 'Internal Server Error'],
+        [
+            '<html><body>Bad gateway</body></html>',
+            { 'Content-Type': 'text/html' },
+            'Internal Server Error',
+        ],
+    ])('falls back to the status text for error body %j', async (body, headers, message) => {
         const { storyblok } = client(
-            () => new Response(null, { status: 500, statusText: 'Internal Server Error' })
+            () => new Response(body, { status: 500, statusText: 'Internal Server Error', headers })
         )
+        await expect(storyblok.deleteStory(1)).rejects.toMatchObject({ status: 500, message })
+    })
+
+    it('names the status when an error has neither body nor status text', async () => {
+        const { storyblok } = client(() => new Response(null, { status: 503 }))
         await expect(storyblok.deleteStory(1)).rejects.toMatchObject({
-            status: 500,
-            message: 'Internal Server Error',
+            status: 503,
+            message: 'Storyblok responded with 503',
+        })
+    })
+
+    it('reports a malformed JSON reply as a bad gateway', async () => {
+        const { storyblok } = client(
+            () => new Response('{"story":', { headers: { 'Content-Type': 'application/json' } })
+        )
+        await expect(storyblok.getStory(1)).rejects.toMatchObject({
+            status: 502,
+            message: 'Storyblok sent an invalid response',
         })
     })
 

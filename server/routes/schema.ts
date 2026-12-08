@@ -72,6 +72,7 @@ export const schemaRoutes = (storyblok: Storyblok) =>
                 }
                 const option = { _uid: crypto.randomUUID(), name, value }
                 await storyblok.updateComponent(component.id, {
+                    updated_at: component.updated_at,
                     schema: {
                         ...component.schema,
                         [key]: {

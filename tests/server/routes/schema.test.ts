@@ -119,6 +119,8 @@ describe('schema routes', () => {
     })
 
     describe('adding options', () => {
+        const LOADED_AT = '2025-04-01T10:00:00.000Z'
+
         const schema = {
             categories: {
                 type: 'options',
@@ -139,7 +141,7 @@ describe('schema routes', () => {
         const setupAdd = async (update: Responder = () => json({ component: {} })) => {
             const { request, calls } = await createSignedInApp((call) =>
                 call.method === 'GET'
-                    ? json({ components: [{ id: 7, name: 'Post', schema }] })
+                    ? json({ components: [{ id: 7, name: 'Post', updated_at: LOADED_AT, schema }] })
                     : update(call)
             )
             const add = (key: string, name: string) =>
@@ -163,6 +165,10 @@ describe('schema routes', () => {
                 'GET components',
                 'PUT components/7',
             ])
+            expect(calls[1]?.body).toMatchObject({
+                enforce_version_validation: true,
+                component: { updated_at: LOADED_AT },
+            })
             const { component } = calls[1]?.body as { component: { schema: typeof schema } }
             expect(component.schema).toEqual({
                 ...schema,
@@ -215,6 +221,26 @@ describe('schema routes', () => {
             const response = await add('categories', 'Machine Learning')
             expect(response.status).toBe(422)
             expect(await response.json()).toEqual({ error: 'schema is invalid' })
+        })
+
+        it('refuses to overwrite a schema that changed since it was read', async () => {
+            const { add } = await setupAdd(() =>
+                json(
+                    {
+                        error: {
+                            message:
+                                'This component was changed by someone else since you loaded it.',
+                            code: 'component_version_conflict',
+                        },
+                    },
+                    { status: 409 }
+                )
+            )
+            const response = await add('categories', 'Machine Learning')
+            expect(response.status).toBe(409)
+            expect(await response.json()).toEqual({
+                error: 'This component was changed by someone else since you loaded it.',
+            })
         })
 
         it('rejects names that would break the value format', async () => {

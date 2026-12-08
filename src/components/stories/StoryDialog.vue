@@ -7,6 +7,7 @@ import { fieldsQuery, keys } from '@/api/queries'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiDialog from '@/components/ui/UiDialog.vue'
 import { notify } from '@/composables/useToasts'
+import { localIsoDate } from '@/lib/format'
 import { BLOG } from '../../../shared/blog'
 import { MAX_LENGTH } from '../../../shared/validation'
 
@@ -27,7 +28,7 @@ const save = useMutation({
         parseResponse(
             source
                 ? api.stories[':id'].duplicate.$post({ param: { id: String(source.id) }, json })
-                : api.stories.$post({ json })
+                : api.stories.$post({ json: { ...json, date: localIsoDate() } })
         ),
     onSuccess: async ({ id }) => {
         void queryClient.invalidateQueries({ queryKey: keys.stories })

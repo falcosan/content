@@ -41,6 +41,7 @@ test('keeps the session in an HttpOnly cookie and signs out', async ({ page, con
 })
 
 test('asks before signing out with unsaved changes', async ({ page, context }) => {
+    await page.clock.install()
     await signIn(page, '/stories/101')
     await page.getByLabel('Title *').fill('Unsaved title')
     await page.getByRole('button', { name: 'Sign out' }).click()
