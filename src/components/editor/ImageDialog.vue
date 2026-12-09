@@ -16,25 +16,11 @@ const open = defineModel<boolean>('open', { required: true })
 
 const formId = useId()
 
-const form = reactive<FigureAttributes>({ src: '', alt: '', title: '', caption: '' })
 const editing = ref(false)
 const picking = ref(false)
+const form = reactive<FigureAttributes>({ src: '', alt: '', title: '', caption: '' })
 
 const source = computed(() => parseHttpsUrl(form.src)?.href ?? null)
-
-watch(open, (isOpen) => {
-    if (!isOpen) return
-    editing.value = editor.isActive('figure')
-    const current = editing.value
-        ? (editor.getAttributes('figure') as Partial<FigureAttributes>)
-        : {}
-    Object.assign(form, {
-        src: current.src ?? '',
-        alt: current.alt ?? '',
-        title: current.title ?? '',
-        caption: current.caption ?? '',
-    })
-})
 
 const pick = (asset: Asset) => {
     form.src = asset.url
@@ -55,6 +41,20 @@ const remove = () => {
     editor.chain().focus().deleteSelection().run()
     open.value = false
 }
+
+watch(open, (isOpen) => {
+    if (!isOpen) return
+    editing.value = editor.isActive('figure')
+    const current = editing.value
+        ? (editor.getAttributes('figure') as Partial<FigureAttributes>)
+        : {}
+    Object.assign(form, {
+        src: current.src ?? '',
+        alt: current.alt ?? '',
+        title: current.title ?? '',
+        caption: current.caption ?? '',
+    })
+})
 </script>
 
 <template>

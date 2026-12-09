@@ -32,9 +32,9 @@ const model = defineModel<unknown>()
 
 const urlErrorId = useId()
 
-const picking = ref(false)
-const broken = ref(false)
 const url = ref('')
+const broken = ref(false)
+const picking = ref(false)
 const urlInvalid = ref(false)
 
 const value = computed(() =>
@@ -51,20 +51,6 @@ const showImage = computed(
 )
 
 const externalUrl = computed(() => (value.value?.is_external_url ? value.value.filename : ''))
-
-watch(
-    () => value.value?.filename,
-    () => (broken.value = false)
-)
-
-watch(
-    externalUrl,
-    (current) => {
-        url.value = current
-        urlInvalid.value = false
-    },
-    { immediate: true }
-)
 
 const pick = (asset: Asset) => {
     url.value = ''
@@ -93,6 +79,20 @@ const applyUrl = () => {
 const setAlt = (alt: string) => {
     if (value.value) model.value = { ...value.value, alt }
 }
+
+watch(
+    () => value.value?.filename,
+    () => (broken.value = false)
+)
+
+watch(
+    externalUrl,
+    (current) => {
+        url.value = current
+        urlInvalid.value = false
+    },
+    { immediate: true }
+)
 </script>
 
 <template>

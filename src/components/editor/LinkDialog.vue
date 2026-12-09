@@ -22,12 +22,6 @@ const normalized = computed(() => {
     return (parseHttpUrl(value) ?? parseHttpUrl(`https://${value}`))?.href ?? null
 })
 
-watch(open, (isOpen) => {
-    if (!isOpen) return
-    editing.value = editor.isActive('link')
-    href.value = editing.value ? String(editor.getAttributes('link').href ?? '') : ''
-})
-
 const save = () => {
     const target = normalized.value
     if (!target) return
@@ -50,6 +44,12 @@ const remove = () => {
     editor.chain().focus().extendMarkRange('link').unsetLink().run()
     open.value = false
 }
+
+watch(open, (isOpen) => {
+    if (!isOpen) return
+    editing.value = editor.isActive('link')
+    href.value = editing.value ? String(editor.getAttributes('link').href ?? '') : ''
+})
 </script>
 
 <template>

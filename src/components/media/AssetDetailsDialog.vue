@@ -42,17 +42,6 @@ const open = computed({
 
 const kind = computed(() => assetKind(asset.value?.contentType ?? ''))
 
-watch(
-    () => asset.value?.id,
-    () => {
-        broken.value = false
-        if (!asset.value) return
-        const { alt, title, copyright, source, folderId } = asset.value
-        Object.assign(form, { alt, title, copyright, source, folderId })
-    },
-    { immediate: true }
-)
-
 const save = () => {
     if (!asset.value) return
     update.mutate({ id: asset.value.id, ...form }, { onSuccess: (saved) => (asset.value = saved) })
@@ -63,6 +52,17 @@ const { confirming, bind } = useConfirmStep()
 const destroy = () => {
     if (asset.value) remove.mutate([asset.value.id], { onSuccess: () => (asset.value = null) })
 }
+
+watch(
+    () => asset.value?.id,
+    () => {
+        broken.value = false
+        if (!asset.value) return
+        const { alt, title, copyright, source, folderId } = asset.value
+        Object.assign(form, { alt, title, copyright, source, folderId })
+    },
+    { immediate: true }
+)
 </script>
 
 <template>

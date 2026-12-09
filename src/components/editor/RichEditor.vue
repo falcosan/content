@@ -62,6 +62,13 @@ const followLinks = ref(false)
 const dialogs = reactive<Record<InsertKind, boolean>>({ link: false, image: false, embed: false })
 let emitted = model.value
 
+useEventListener(
+    document,
+    ['keydown', 'keyup', 'mousemove'],
+    (event) => (followLinks.value = event.metaKey || event.ctrlKey),
+    { passive: true }
+)
+
 const attributes = computed(() => ({
     class: 'prose-content min-h-96 p-5 outline-none',
     'aria-multiline': 'true',
@@ -71,23 +78,8 @@ const attributes = computed(() => ({
     ...(invalid && { 'aria-invalid': 'true' }),
 }))
 
-useEventListener(
-    document,
-    ['keydown', 'keyup', 'mousemove'],
-    (event) => (followLinks.value = event.metaKey || event.ctrlKey),
-    { passive: true }
-)
-
 const characters = computed(() => plainText(model.value).length)
 const words = computed(() => editor.value?.storage.characterCount.words() ?? 0)
-
-watch(model, (value) => {
-    if (value === emitted) return
-    emitted = value
-    editor.value?.commands.setContent(toEditorHtml(value), { emitUpdate: false })
-})
-
-watch(attributes, () => editor.value?.setOptions())
 
 const insertImages = async (files: File[], position?: number) => {
     const current = editor.value
@@ -113,6 +105,14 @@ const insertImages = async (files: File[], position?: number) => {
         )
         .run()
 }
+
+watch(model, (value) => {
+    if (value === emitted) return
+    emitted = value
+    editor.value?.commands.setContent(toEditorHtml(value), { emitUpdate: false })
+})
+
+watch(attributes, () => editor.value?.setOptions())
 </script>
 
 <template>

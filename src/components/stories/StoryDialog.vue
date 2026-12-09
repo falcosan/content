@@ -17,11 +17,11 @@ const { source } = defineProps<{
 
 const open = defineModel<boolean>('open', { required: true })
 
-const queryClient = useQueryClient()
-const router = useRouter()
-const { data: fields } = useQuery(fieldsQuery())
 const formId = useId()
 const titleId = useId()
+const router = useRouter()
+const queryClient = useQueryClient()
+const { data: fields } = useQuery(fieldsQuery())
 
 const save = useMutation({
     mutationFn: (json: { title: string }) =>
@@ -53,13 +53,13 @@ const tooLong = computed(() => title.value.length > maxLength.value)
 
 const valid = computed(() => !!title.value.trim() && !tooLong.value)
 
-watch(open, (isOpen) => {
-    if (isOpen) title.value = source ? `${source.title} (copy)` : ''
-})
-
 const submit = () => {
     if (valid.value) save.mutate({ title: title.value.trim() })
 }
+
+watch(open, (isOpen) => {
+    if (isOpen) title.value = source ? `${source.title} (copy)` : ''
+})
 </script>
 
 <template>

@@ -13,8 +13,8 @@ const model = defineModel<unknown>()
 const NATIVE = new Set<Field['type']>(['text', 'textarea', 'datetime', 'option', 'number'])
 
 const id = useId()
-const labelId = `${id}-label`
 const hintId = `${id}-hint`
+const labelId = `${id}-label`
 const errorId = `${id}-error`
 
 const native = computed(() => NATIVE.has(field.type))

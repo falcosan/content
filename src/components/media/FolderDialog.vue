@@ -18,10 +18,6 @@ const formId = useId()
 
 const name = ref('')
 
-watch(open, (isOpen) => {
-    if (isOpen) name.value = folder?.name ?? ''
-})
-
 const submit = () => {
     const trimmed = name.value.trim()
     if (!trimmed) return
@@ -30,6 +26,10 @@ const submit = () => {
         { onSuccess: () => (open.value = false) }
     )
 }
+
+watch(open, (isOpen) => {
+    if (isOpen) name.value = folder?.name ?? ''
+})
 </script>
 
 <template>

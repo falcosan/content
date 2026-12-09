@@ -25,18 +25,6 @@ const dialog = useTemplateRef('dialog')
 let pressedOnBackdrop = false
 let releasedOnBackdrop = false
 
-watch(
-    [open, dialog],
-    ([isOpen, element]) => {
-        if (!element) return
-        if (isOpen && !element.open) showModal(element)
-        if (!isOpen && element.open) element.close()
-    },
-    { flush: 'post' }
-)
-
-onBeforeUnmount(() => dialog.value && forgetModal(dialog.value))
-
 const onClose = (event: Event) => {
     forgetModal(event.currentTarget as HTMLDialogElement)
     open.value = false
@@ -55,6 +43,18 @@ const onClick = (event: MouseEvent) => {
         open.value = false
     }
 }
+
+watch(
+    [open, dialog],
+    ([isOpen, element]) => {
+        if (!element) return
+        if (isOpen && !element.open) showModal(element)
+        if (!isOpen && element.open) element.close()
+    },
+    { flush: 'post' }
+)
+
+onBeforeUnmount(() => dialog.value && forgetModal(dialog.value))
 </script>
 
 <template>
