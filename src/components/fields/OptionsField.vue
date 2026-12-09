@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Check } from '@lucide/vue'
 import { computed } from 'vue'
 import type { FieldOption } from '#types/api'
 import NewOption from './NewOption.vue'
@@ -59,10 +58,9 @@ const select = (value: string) => {
                 type="button"
                 :aria-pressed="selected.includes(option.value)"
                 :disabled="full && !selected.includes(option.value)"
-                class="inline-flex h-7 items-center gap-1 rounded-full border border-border px-2.5 text-xs font-medium transition-colors hover:not-disabled:border-text disabled:opacity-40 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-text aria-pressed:hover:not-disabled:border-accent-hover aria-pressed:hover:not-disabled:bg-accent-hover"
+                class="inline-flex h-7 items-center rounded-full border border-border px-2.5 text-xs font-medium transition-colors hover:not-disabled:border-text disabled:opacity-40 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-text aria-pressed:hover:not-disabled:border-accent-hover aria-pressed:hover:not-disabled:bg-accent-hover"
                 @click="toggle(option.value)"
             >
-                <Check v-if="selected.includes(option.value)" class="size-3" aria-hidden="true" />
                 {{ option.name }}
             </button>
         </div>
