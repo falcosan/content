@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Copy, ExternalLink, Trash2 } from '@lucide/vue'
+import { Check, Copy, ExternalLink, Trash2 } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, reactive, ref, useId, watch } from 'vue'
 import type { Asset } from '#types/api'
@@ -7,7 +7,7 @@ import type { AssetMetadata } from '#types/app'
 import { foldersQuery } from '@/api/queries'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiDialog from '@/components/ui/UiDialog.vue'
-import { confirmAction } from '@/composables/useConfirm'
+import { useConfirmStep } from '@/composables/useConfirm'
 import { useDeleteAssets, useUpdateAsset } from '@/composables/useMedia'
 import { assetKind, thumbnailUrl } from '@/lib/assets'
 import { copyToClipboard } from '@/lib/clipboard'
@@ -22,6 +22,7 @@ const { data: folders } = useQuery(foldersQuery())
 const update = useUpdateAsset()
 const remove = useDeleteAssets()
 const formId = useId()
+const warningId = useId()
 
 const form = reactive<AssetMetadata>({
     alt: '',
@@ -57,15 +58,10 @@ const save = () => {
     update.mutate({ id: asset.value.id, ...form }, { onSuccess: (saved) => (asset.value = saved) })
 }
 
-const destroy = async () => {
-    if (!asset.value) return
-    const { id, name } = asset.value
-    const confirmed = await confirmAction({
-        title: 'Delete asset',
-        message: `Delete “${name}”? Posts that use it will show a broken file.`,
-        action: 'Delete asset',
-    })
-    if (confirmed) remove.mutate([id], { onSuccess: () => (asset.value = null) })
+const { confirming, bind } = useConfirmStep()
+
+const destroy = () => {
+    if (asset.value) remove.mutate([asset.value.id], { onSuccess: () => (asset.value = null) })
 }
 </script>
 
@@ -158,14 +154,19 @@ const destroy = async () => {
             </form>
         </div>
         <template #footer>
-            <UiButton
-                class="mr-auto"
-                :icon="Trash2"
-                :loading="remove.isPending.value"
-                @click="destroy"
-            >
-                Delete
-            </UiButton>
+            <div class="mr-auto flex flex-wrap items-center gap-x-3 gap-y-1" aria-live="polite">
+                <UiButton
+                    v-bind="bind(true, destroy)"
+                    :icon="confirming ? Check : Trash2"
+                    :loading="remove.isPending.value"
+                    :aria-describedby="confirming ? warningId : undefined"
+                >
+                    {{ confirming ? 'Confirm delete' : 'Delete' }}
+                </UiButton>
+                <p v-if="confirming" :id="warningId" class="text-sm text-text-light">
+                    Posts that use it will show a broken file.
+                </p>
+            </div>
             <UiButton @click="open = false">Close</UiButton>
             <UiButton
                 type="submit"

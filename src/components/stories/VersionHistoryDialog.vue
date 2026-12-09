@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { RotateCcw } from '@lucide/vue'
+import { Check, RotateCcw } from '@lucide/vue'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { api, errorMessage, parseResponse } from '@/api/client'
 import { keys, versionsQuery } from '@/api/queries'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiDialog from '@/components/ui/UiDialog.vue'
-import { confirmAction } from '@/composables/useConfirm'
+import { useConfirmStep } from '@/composables/useConfirm'
 import { notify } from '@/composables/useToasts'
 import { formatDateTime } from '@/lib/format'
 
@@ -30,6 +30,8 @@ const versions = useInfiniteQuery(
 
 const items = computed(() => versions.data.value?.pages.flatMap((page) => page.versions) ?? [])
 
+const { confirming, bind } = useConfirmStep<number>()
+
 const restore = useMutation({
     mutationFn: (versionId: number) =>
         parseResponse(
@@ -44,15 +46,6 @@ const restore = useMutation({
         open.value = false
     },
 })
-
-const askRestore = async (versionId: number, createdAt: string) => {
-    const confirmed = await confirmAction({
-        title: 'Restore version',
-        message: `Replace the current draft with the version from ${formatDateTime(createdAt)}?`,
-        action: 'Restore version',
-    })
-    if (confirmed) restore.mutate(versionId)
-}
 </script>
 
 <template>
@@ -85,11 +78,13 @@ const askRestore = async (versionId: number, createdAt: string) => {
                 </div>
                 <UiButton
                     size="sm"
-                    :icon="RotateCcw"
+                    v-bind="bind(version.id, () => restore.mutate(version.id))"
+                    :icon="confirming === version.id ? Check : RotateCcw"
                     :disabled="locked || restore.isPending.value"
-                    @click="askRestore(version.id, version.createdAt)"
+                    :loading="restore.isPending.value && restore.variables.value === version.id"
+                    aria-live="polite"
                 >
-                    Restore
+                    {{ confirming === version.id ? 'Confirm restore' : 'Restore' }}
                 </UiButton>
             </li>
         </ol>

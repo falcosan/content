@@ -88,6 +88,14 @@ export const hold = async (page: Page, match: Parameters<Page['route']>[0]) => {
     return resolve
 }
 
+export const emulateSafariButtonFocus = (page: Page) =>
+    page.evaluate(() =>
+        document.addEventListener('mousedown', (event) => {
+            if (event.defaultPrevented || !(event.target as Element).closest('button')) return
+            ;(document.activeElement as HTMLElement | null)?.blur()
+        })
+    )
+
 export const png = (name: string) => ({ name, mimeType: 'image/png', buffer: PIXEL })
 
 export const fileTransfer = (page: Page, name: string) =>

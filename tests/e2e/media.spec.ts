@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import type { MockAsset } from '#types/tests'
-import { expect, fileTransfer, hold, png, signIn, test } from './fixtures'
+import { emulateSafariButtonFocus, expect, fileTransfer, hold, png, signIn, test } from './fixtures'
 
 test.beforeEach(async ({ page }) => {
     await signIn(page, '/media')
@@ -91,15 +91,15 @@ test('edits metadata and moves an asset to a folder', async ({ page, mock }) => 
 })
 
 test('deletes an asset from its details after confirmation', async ({ page, mock }) => {
+    await emulateSafariButtonFocus(page)
     await card(page, 'cover.png').click()
-    await page
-        .getByRole('dialog', { name: 'cover.png' })
-        .getByRole('button', { name: 'Delete' })
-        .click()
-    await page
-        .getByRole('dialog', { name: 'Delete asset' })
-        .getByRole('button', { name: 'Delete asset' })
-        .click()
+    const dialog = page.getByRole('dialog', { name: 'cover.png' })
+    await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await expect(
+        dialog.getByRole('button', { name: 'Confirm delete' })
+    ).toHaveAccessibleDescription('Posts that use it will show a broken file.')
+    await dialog.getByRole('button', { name: 'Confirm delete' }).click()
     await expect(page.getByText('Asset deleted')).toBeVisible()
     await expect(card(page, 'cover.png')).toBeHidden()
     expect(live((await mock.state()).assets)).toEqual([302])

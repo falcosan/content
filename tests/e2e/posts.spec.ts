@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import type { Editor } from '@tiptap/core'
 import type { Asset } from '#types/api'
 import { E2E } from './config'
-import { expect, fileTransfer, hold, png, signIn, test } from './fixtures'
+import { emulateSafariButtonFocus, expect, fileTransfer, hold, png, signIn, test } from './fixtures'
 
 const editor = (page: Page) => page.getByRole('textbox').and(page.locator('[contenteditable]'))
 
@@ -1201,18 +1201,50 @@ test('keeps one tab stop in the toolbar and moves inside it with the arrow keys'
 
 test('restores a previous version from the history', async ({ page, mock }) => {
     await page.goto('/stories/101')
+    await emulateSafariButtonFocus(page)
     await page.getByRole('button', { name: 'Version history' }).click()
     const dialog = page.getByRole('dialog', { name: 'Version history' })
     await expect(dialog.getByText('Published · Editor')).toBeVisible()
-    await dialog.getByRole('button', { name: 'Restore' }).click()
-    await page
-        .getByRole('dialog', { name: 'Restore version' })
-        .getByRole('button', { name: 'Restore version' })
-        .click()
+    const restore = dialog.getByRole('button', { name: 'Restore', exact: true })
+    const confirm = dialog.getByRole('button', { name: 'Confirm restore' })
+
+    await restore.click()
+    await dialog.getByRole('heading', { name: 'Version history' }).click()
+    await expect(restore).toBeVisible()
+
+    await restore.click()
+    await confirm.click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByText('Version restored')).toBeVisible()
     await expect(page.getByLabel('Title *')).toHaveValue('Original title')
     await expect(page.getByText('Unpublished changes')).toBeVisible()
     expect((await mock.story(101)).content.title).toBe('Original title')
+})
+
+test('asks for a deliberate second press before restoring a version', async ({ page }) => {
+    await page.goto('/stories/101')
+    const dialog = page.getByRole('dialog', { name: 'Version history' })
+    const restore = dialog.getByRole('button', { name: 'Restore', exact: true })
+    const confirm = dialog.getByRole('button', { name: 'Confirm restore' })
+    await page.getByRole('button', { name: 'Version history' }).click()
+    await restore.dispatchEvent('click')
+    await expect(confirm).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(restore).toBeVisible()
+
+    await restore.dispatchEvent('click')
+    await dialog.evaluate((element: HTMLDialogElement) => element.close())
+    await expect(dialog).toBeHidden()
+    await page.getByRole('button', { name: 'Version history' }).click()
+    await expect(restore).toBeVisible()
+    await restore.dblclick()
+    await expect(confirm).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await page.keyboard.down('Enter')
+    await page.keyboard.down('Enter')
+    await page.keyboard.up('Enter')
+    await expect(confirm).toBeVisible()
 })
 
 test('loads older versions on demand', async ({ page }) => {
